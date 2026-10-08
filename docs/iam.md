@@ -24,8 +24,21 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | | | `roles/bigquery.dataViewer` | dataset `security_monitor` only | Read history for trends and analytics. |
 | | | `roles/bigquery.jobUser` | project | Run the analytics queries. A query job is a project-level resource, so this cannot be scoped lower. |
 | `secmon-remediation` | Remediation Cloud Run service | `roles/datastore.user` | project | Write remediation records. Its narrow **write** permissions for the allowlisted actions are added in Phase 9 and go **only** to this identity. |
-| `secmon-deployer` | Image builds and deployment | `roles/artifactregistry.writer` | repository `secmon` only | Push images. Cloud Run deploy permissions are added in Phase 2. |
-| `secmon-eventarc` | Eventarc triggers | `roles/eventarc.eventReceiver` | project | Required for an Eventarc trigger's identity to receive events. `roles/run.invoker` on the ingestion service only is added in Phase 2. |
+| `secmon-deployer` | Identity of Cloud Build builds | `roles/artifactregistry.writer` | repository `secmon` only | Push built images. |
+| | | `roles/storage.objectViewer` | bucket `<project>-secmon-build` only | Read the uploaded build source. |
+| | | `roles/logging.logWriter` | project | Write build logs. Builds use `CLOUD_LOGGING_ONLY`, which is required for user-specified build identities. Log writing has no narrower scope. |
+| `secmon-eventarc` | Eventarc triggers | `roles/eventarc.eventReceiver` | project | Required for an Eventarc trigger's identity to receive events. |
+| | | `roles/run.invoker` | service `secmon-ingestion` only | Deliver events to the ingestion service. This is the **only** identity allowed to call it. |
+
+**Who deploys Cloud Run?** Terraform does, run by the human operator. The deployer
+account only builds and pushes images, so it holds no Cloud Run or
+`iam.serviceAccountUser` permissions.
+
+**Google-managed service agents.** Enabling Eventarc and Pub/Sub creates
+`service-<project-number>@gcp-sa-eventarc` and `@gcp-sa-pubsub` agents with their
+`*.serviceAgent` roles. Google manages these accounts; the project doesn't. On first use the
+Eventarc agent's role took about 2 minutes to propagate, and trigger creation failed
+until it had (see `deployment.md`).
 
 ## Rules this design enforces
 
@@ -42,7 +55,7 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 
 | Phase | Change |
 |---|---|
-| 2 | `roles/run.invoker` on ingestion for `secmon-eventarc`; Cloud Run deploy roles and `roles/iam.serviceAccountUser` on the runtime accounts for `secmon-deployer` |
+| 2 | **Done.** `roles/run.invoker` on ingestion for `secmon-eventarc`; build permissions for `secmon-deployer` (see table) |
 | 3 | Push-subscription identity with `roles/run.invoker` on the analyzer; Pub/Sub service agent publisher/subscriber grants for dead-lettering |
 | 4 | Review `roles/iam.securityReviewer` against the rules' actual needs; add bucket-metadata read access if required for public-access-prevention checks |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |

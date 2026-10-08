@@ -109,7 +109,68 @@ scripts/destroy_lab.sh <project-id>
 - **Not covered:** anything created outside Terraform, such as test bindings made by hand
   during experiments. Later phases add a cleanup step for test resources.
 
+## Phase 2: ingestion service and event triggers
+
+### Deploy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ProjectId <project-id> -Services ingestion
+terraform -chdir=terraform/environments/lab apply deploy.tfplan
+```
+
+```bash
+scripts/deploy.sh <project-id> us-central1 ingestion     # APPLY=1 to apply automatically
+```
+
+`deploy.*`:
+1. Builds the image with **Cloud Build** (no local Docker needed), running as
+   `secmon-deployer`. The source is uploaded to `gs://<project>-secmon-build/source`, and
+   uploads are deleted after 7 days.
+2. Pins the image **by digest** in `terraform/environments/lab/images.auto.tfvars.json`
+   (git-ignored).
+3. Plans the Terraform change. Nothing is applied unless you pass `-Apply` (or `APPLY=1`).
+
+The ingestion service and its triggers only exist once an ingestion image is pinned.
+On a fresh clone, Terraform simply skips them.
+
+### What gets created
+
+| Kind | Resources |
+|---|---|
+| Cloud Run | `secmon-ingestion`: internal-only ingress, IAM authentication required, runs as `secmon-ingestion`, scales 0–3 instances, CPU only while handling requests |
+| Eventarc (location `global`) | `secmon-project-iam`, `secmon-sa-create`, `secmon-sa-key-create`, `secmon-sa-iam`, `secmon-bucket-iam`, `secmon-bucket-update` (Cloud Audit Logs, filtered on service and method) |
+| Pub/Sub | `security-events-tap`, a pull subscription with 1-day retention for checking and measuring the pipeline |
+| Storage | `<project>-secmon-build`: build source staging; public access prevention enforced |
+
+### Verify
+
+1. Make a harmless IAM change in the **lab** project. For example, grant a test
+   service account `roles/browser`, then remove it.
+2. Within about 10 seconds, the ingestion service logs `event published`:
+
+   ```powershell
+   gcloud logging read 'resource.labels.service_name="secmon-ingestion" AND jsonPayload.message="event published"' --freshness=10m --limit=20
+   ```
+
+3. The normalized event is in the tap subscription. Pull without `--auto-ack` if you only
+   want to look:
+
+   ```powershell
+   gcloud pubsub subscriptions pull security-events-tap --limit=5
+   ```
+
+The ingestion URL is **not** reachable from the internet. Requests from outside Google
+Cloud get a 404, even with a valid token. That's expected: ingress is internal-only, and
+only Eventarc in the same project can reach it.
+
+### Known first-run issue
+
+On the first deployment, all triggers failed with *"Permission denied while using the
+Eventarc Service Agent"*. Enabling Eventarc creates its service agent, but the agent's
+role takes a few minutes to propagate. Wait about 2 minutes and run
+`terraform apply` again. Only the missing triggers will be created.
+
 ## Later phases
 
-- Phase 2: building images with Cloud Build, Cloud Run services, Eventarc triggers and `deploy.sh`.
-- Phase 3: the analyzer's push subscription with retry and dead-letter policy.
+- Phase 3: the analyzer, with a push subscription, retry and dead-letter policy, and
+  deduplication.

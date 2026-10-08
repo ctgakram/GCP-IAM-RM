@@ -3,7 +3,8 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 1 complete (GCP foundation deployed to the lab project).** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 2 complete. Real IAM changes in the lab project flow through
+> Audit Logs → Eventarc → Cloud Run ingestion → Pub/Sub.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview

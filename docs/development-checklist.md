@@ -28,9 +28,11 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] `destroy_lab` exercised end-to-end (deferred: would delete the working lab; run before final submission or when tearing down)
 
 ## Phase 2: Event ingestion
-- [ ] Audit-log CloudEvent → NormalizedSecurityEvent parser (+ tests with recorded sample payloads)
-- [ ] Pub/Sub publisher, Eventarc triggers, Cloud Run deployment, `deploy.sh`
-- [ ] Real lab IAM change observed on Pub/Sub
+- [x] Audit-log CloudEvent → NormalizedSecurityEvent parser (+ tests with sample payloads modelled on real lab logs)
+- [x] Pub/Sub publisher, Eventarc triggers (6, global), Cloud Run deployment, `deploy.{ps1,sh}`
+- [x] Real lab IAM changes observed on Pub/Sub: 9/9 events, 5 of 6 trigger types, 2026-10-08 (`experiments/results/2026-10-08-phase2-ingestion-smoke/`)
+- [x] Ingestion not reachable from the internet (404 anonymous and authenticated)
+- [ ] `CreateServiceAccountKey` trigger exercised (deferred to the SA-001/SA-002 experiments: creates real credentials)
 
 ## Phase 3: Pub/Sub pipeline
 - [ ] Analyzer push endpoint, dedup store, dead-letter handling
