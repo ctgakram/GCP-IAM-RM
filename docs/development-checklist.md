@@ -35,9 +35,11 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] `CreateServiceAccountKey` trigger exercised (deferred to the SA-001/SA-002 experiments: creates real credentials)
 
 ## Phase 3: Pub/Sub pipeline
-- [ ] Analyzer push endpoint, dedup store, dead-letter handling
-- [ ] Synthetic event generator (7 scenarios)
-- [ ] Emulator integration test
+- [x] Analyzer push endpoint, Firestore dedup (claim + lease, TTL), BigQuery event store
+- [x] Push subscription with OIDC auth, retry policy, dead-letter after 5 attempts
+- [x] Synthetic event generator (7 scenarios, `--duplicate`, `--invalid`)
+- [x] Emulator integration tests: 5 pass (Pub/Sub push → analyzer → Firestore)
+- [x] Verified in lab 2026-10-08: 7/7 synthetic processed, duplicate processed once, malformed message dead-lettered after 5 attempts, real event end to end in 9.8 s (`experiments/results/2026-10-08-phase3-analyzer-pipeline/`)
 
 ## Phase 4: Rule engine
 - [ ] Rule registry and 10 rules with positive/negative tests

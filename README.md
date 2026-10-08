@@ -3,8 +3,9 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 2 complete. Real IAM changes in the lab project flow through
-> Audit Logs → Eventarc → Cloud Run ingestion → Pub/Sub.** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 3 complete. Real IAM changes in the lab project flow through
+> Audit Logs → Eventarc → ingestion → Pub/Sub → analyzer (deduplicated, dead-lettered on
+> failure) → BigQuery.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview
@@ -158,7 +159,8 @@ git-ignored.
 |---|---|---|
 | Backend unit | `backend/tests/unit` | `cd backend; pytest` |
 | Frontend unit | `frontend/lib/*.test.ts` | `cd frontend; npm test` |
-| Integration / performance / scenarios | `tests/` | added in Phases 3, 10, 12 |
+| Integration (emulators) | `backend/tests/integration` | `.\scripts\run_integration_tests.ps1` |
+| Performance / scenarios | `tests/` | added in Phases 10, 12 |
 
 ## Documentation
 

@@ -1,0 +1,11 @@
+logged_at_utc,service,event_id,source,method_name,ingestion_latency_ms,pubsub_latency_ms,end_to_end_latency_ms
+2026-10-08T09:38:05.592593Z,analyzer,syn-old_service_account_key-bc5b3b2eb7184f9b,SYNTHETIC,google.iam.admin.v1.CreateServiceAccountKey,0,6927.7,9129.8
+2026-10-08T09:38:05.645585Z,analyzer,syn-broad_role_scope-6ceb34a3ad834d50,SYNTHETIC,SetIamPolicy,0,6927.8,9142.8
+2026-10-08T09:38:05.663431Z,analyzer,syn-owner_grant-6961f80473f24ec0,SYNTHETIC,SetIamPolicy,0,6923.3,9042.1
+2026-10-08T09:38:05.664437Z,analyzer,syn-sensitive_resource_exposure-f6d5fb3482114969,SYNTHETIC,storage.setIamPermissions,0,6923.5,9034.2
+2026-10-08T09:38:05.693717Z,analyzer,syn-external_principal-c924681bc5354186,SYNTHETIC,SetIamPolicy,0,6932.9,9138.6
+2026-10-08T09:38:05.782008Z,analyzer,syn-editor_grant-93b6d97fdfef4dd7,SYNTHETIC,SetIamPolicy,0,6927.5,9139.6
+2026-10-08T09:38:05.787631Z,analyzer,syn-editor_grant-7e35b8ed1e8c4c95,SYNTHETIC,SetIamPolicy,0,5596,7660.5
+2026-10-08T09:38:05.787887Z,analyzer,syn-public_bucket-7e32eea8540d40aa,SYNTHETIC,storage.setIamPermissions,0,6931.3,9233.7
+2026-10-08T09:38:20.404521Z,analyzer,al-efb41349b496ca483758ba3518ece712,AUDIT_LOG,google.iam.admin.v1.CreateServiceAccount,8893.3,712.4,9816.5
+2026-10-08T09:48:59.612635Z,analyzer,syn-external_principal-a8b36c6ff93c49af,SYNTHETIC,SetIamPolicy,0,3961.2,6781.1

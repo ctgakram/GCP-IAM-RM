@@ -30,6 +30,10 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | `secmon-eventarc` | Eventarc triggers | `roles/eventarc.eventReceiver` | project | Required for an Eventarc trigger's identity to receive events. |
 | | | `roles/run.invoker` | service `secmon-ingestion` only | Deliver events to the ingestion service. This is the **only** identity allowed to call it. |
 
+| `secmon-push` | Identity in Pub/Sub's push OIDC token | `roles/run.invoker` | service `secmon-analyzer` only | Deliver events to the analyzer. This is the **only** identity allowed to call it. No other roles. |
+| Pub/Sub service agent (Google-managed) | Dead-lettering | `roles/pubsub.publisher` | topic `security-events-dead-letter` only | Move undeliverable messages to the dead-letter topic (required by Pub/Sub). |
+| | | `roles/pubsub.subscriber` | subscription `security-events-analyzer` only | Acknowledge dead-lettered messages on the source subscription (required by Pub/Sub). |
+
 **Who deploys Cloud Run?** Terraform does, run by the human operator. The deployer
 account only builds and pushes images, so it holds no Cloud Run or
 `iam.serviceAccountUser` permissions.
@@ -56,7 +60,7 @@ until it had (see `deployment.md`).
 | Phase | Change |
 |---|---|
 | 2 | **Done.** `roles/run.invoker` on ingestion for `secmon-eventarc`; build permissions for `secmon-deployer` (see table) |
-| 3 | Push-subscription identity with `roles/run.invoker` on the analyzer; Pub/Sub service agent publisher/subscriber grants for dead-lettering |
+| 3 | **Done.** `secmon-push` with `roles/run.invoker` on the analyzer; Pub/Sub service agent publisher/subscriber grants for dead-lettering |
 | 4 | Review `roles/iam.securityReviewer` against the rules' actual needs; add bucket-metadata read access if required for public-access-prevention checks |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |
 | 9 | Narrow write permissions for the allowlisted remediation actions, for `secmon-remediation` only |

@@ -170,7 +170,66 @@ Eventarc Service Agent"*. Enabling Eventarc creates its service agent, but the a
 role takes a few minutes to propagate. Wait about 2 minutes and run
 `terraform apply` again. Only the missing triggers will be created.
 
+## Phase 3: analyzer and reliable delivery
+
+### Deploy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ProjectId <project-id> -Services analyzer
+terraform -chdir=terraform/environments/lab apply deploy.tfplan
+```
+
+### What gets created
+
+| Kind | Resources |
+|---|---|
+| Cloud Run | `secmon-analyzer`: internal-only ingress, runs as `secmon-analyzer`, invokable only by `secmon-push` |
+| Pub/Sub | `security-events-analyzer`: push subscription with an OIDC token (`secmon-push`, audience = analyzer URL), retry backoff 10 s–300 s, dead-lettering after 5 attempts to `security-events-dead-letter` |
+| Firestore | TTL policy on `processed_events.expire_at`. Dedup markers are deleted 30 days after processing. Creating the policy took about 6 minutes. |
+| Service account | `secmon-push` |
+
+### How delivery behaves
+
+| Analyzer outcome | HTTP | Pub/Sub does |
+|---|---|---|
+| Processed / duplicate | 200 | Acknowledges the message |
+| Same event being processed by another delivery | 409 | Redelivers later |
+| Malformed message | 400 | Retries, then dead-letters after 5 attempts |
+| Processing error (e.g. BigQuery unavailable) | 500 | Retries; dead-letters if it keeps failing |
+
+### Verify
+
+```powershell
+# synthetic events, a duplicate, and a malformed message
+backend\.venv\Scripts\python.exe scripts\generate_test_events.py --scenario all --publish --project <project-id>
+backend\.venv\Scripts\python.exe scripts\generate_test_events.py --scenario editor_grant --duplicate --publish --project <project-id>
+backend\.venv\Scripts\python.exe scripts\generate_test_events.py --invalid --publish --project <project-id>
+
+# processed events (PowerShell 5.1: keep filter values free of double quotes)
+gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayload.message:processed' --freshness=10m --limit=20
+
+# dead-lettered messages (appear after ~1-3 minutes of retries); omit --auto-ack to only look
+gcloud pubsub subscriptions pull security-events-dead-letter-inspect --limit=5
+```
+
+Stored events are in BigQuery: `SELECT * FROM security_monitor.events ORDER BY processed_at DESC`.
+
+### Local integration tests (no GCP needed)
+
+```powershell
+.\scripts\run_integration_tests.ps1
+```
+
+This starts the Firestore and Pub/Sub emulators, then runs Pub/Sub push → analyzer
+(over real HTTP) → Firestore, plus the dedup store tests, and stops the emulators.
+It needs Java 21+ and the gcloud components `cloud-firestore-emulator`, `pubsub-emulator`
+and `beta`. With the bundled-Python gcloud on Windows, install them non-interactively:
+
+```powershell
+$env:CLOUDSDK_PYTHON = (gcloud components copy-bundled-python)
+gcloud components install cloud-firestore-emulator pubsub-emulator beta --quiet
+```
+
 ## Later phases
 
-- Phase 3: the analyzer, with a push subscription, retry and dead-letter policy, and
-  deduplication.
+- Phase 4: security rules and context enrichment, running inside the analyzer pipeline.

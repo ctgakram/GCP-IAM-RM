@@ -6,7 +6,7 @@ exercise more than one component:
 
 | Folder | Purpose | Added in |
 |---|---|---|
-| `integration/` | Pub/Sub -> analyzer -> database, using the local emulators | Phase 3/6 |
+| `integration/` | Reserved for cross-service tests. The Phase 3 emulator tests (Pub/Sub → analyzer → Firestore) live in `backend/tests/integration` so they share the backend's imports; run them with `scripts/run_integration_tests.ps1` | Phase 3 ✔ |
 | `performance/` | Synthetic batches of 100 / 500 / 1,000 / 5,000 / 10,000 events | Phase 10 |
 | `scenarios/` | Labelled experiment scenarios (owner_grant, public_bucket, ...) with expected outcomes | Phase 10/12 |
 

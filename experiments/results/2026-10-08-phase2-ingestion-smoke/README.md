@@ -46,5 +46,5 @@ Raw data: [ingestion_latency.csv](ingestion_latency.csv)
 - Clock source: `event_time` is Google's audit-log timestamp, and `receive_time` is the
   Cloud Run container clock. Both are Google-managed, but the clocks are not
   guaranteed to be identical.
-- Regenerate the CSV with `scripts/export_ingestion_latency.py`. Its docstring has the
+- Regenerate the CSV with `scripts/export_latency.py` (it replaced the earlier `export_ingestion_latency.py`). Its docstring has the
   steps.
