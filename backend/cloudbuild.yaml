@@ -1,0 +1,11 @@
+# Builds one backend service image. Invoked by scripts/deploy.ps1 / deploy.sh:
+#   gcloud builds submit backend --config backend/cloudbuild.yaml \
+#     --substitutions _SERVICE=ingestion,_IMAGE=<region>-docker.pkg.dev/<project>/secmon/ingestion:<tag>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "--build-arg", "SERVICE=${_SERVICE}", "-t", "${_IMAGE}", "."]
+images:
+  - "${_IMAGE}"
+options:
+  # Required when the build runs as a user-specified service account.
+  logging: CLOUD_LOGGING_ONLY

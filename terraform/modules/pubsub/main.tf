@@ -30,6 +30,23 @@ resource "google_pubsub_subscription" "dead_letter_inspect" {
   }
 }
 
+# Optional pull subscription that taps the events topic so the pipeline can be
+# verified and measured independently of the analyzer. Short retention bounds storage.
+resource "google_pubsub_subscription" "events_tap" {
+  count = var.create_tap_subscription ? 1 : 0
+
+  project                    = var.project_id
+  name                       = "${var.topic_name}-tap"
+  topic                      = google_pubsub_topic.events.id
+  labels                     = var.labels
+  message_retention_duration = "86400s" # 1 day
+  ack_deadline_seconds       = 60
+
+  expiration_policy {
+    ttl = ""
+  }
+}
+
 resource "google_pubsub_topic_iam_member" "publishers" {
   for_each = var.publisher_members
 

@@ -1,0 +1,26 @@
+{
+  "_comment": "Shape copied from a real Pub/Sub topic SetIamPolicy in the lab project (no policyDelta logged); identifying values replaced.",
+  "insertId": "-x1y2z3a4b5c",
+  "logName": "projects/lab-project/logs/cloudaudit.googleapis.com%2Factivity",
+  "protoPayload": {
+    "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+    "authenticationInfo": {"principalEmail": "deployer@lab-project.iam.gserviceaccount.com"},
+    "methodName": "google.iam.v1.IAMPolicy.SetIamPolicy",
+    "request": {
+      "@type": "type.googleapis.com/google.iam.v1.SetIamPolicyRequest",
+      "policy": {
+        "bindings": [
+          {"role": "roles/pubsub.publisher", "members": ["serviceAccount:ingest@lab-project.iam.gserviceaccount.com"]}
+        ]
+      },
+      "resource": "projects/lab-project/topics/security-events"
+    },
+    "resourceName": "projects/lab-project/topics/security-events",
+    "response": {"@type": "type.googleapis.com/google.iam.v1.Policy"},
+    "serviceName": "pubsub.googleapis.com",
+    "status": {}
+  },
+  "resource": {"labels": {"project_id": "lab-project", "topic_id": "security-events"}, "type": "pubsub_topic"},
+  "severity": "NOTICE",
+  "timestamp": "2026-10-08T07:24:01.500000Z"
+}

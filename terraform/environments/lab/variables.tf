@@ -48,6 +48,12 @@ variable "service_names" {
   }
 }
 
+variable "images" {
+  description = "Container images by service (ingestion, analyzer, ...), pinned by digest. Written by scripts/deploy.*."
+  type        = map(string)
+  default     = {}
+}
+
 variable "artifact_repository_id" {
   description = "Artifact Registry Docker repository ID."
   type        = string

@@ -19,6 +19,12 @@ variable "publisher_members" {
   default     = {}
 }
 
+variable "create_tap_subscription" {
+  description = "Create '<topic>-tap', a pull subscription for verifying/measuring the pipeline."
+  type        = bool
+  default     = false
+}
+
 variable "labels" {
   description = "Labels applied to every resource created by this module."
   type        = map(string)

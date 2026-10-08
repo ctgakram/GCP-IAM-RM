@@ -21,6 +21,23 @@ output "pubsub_topic" {
   value = module.pubsub.topic_name
 }
 
+output "pubsub_tap_subscription" {
+  value = module.pubsub.tap_subscription_name
+}
+
+output "build_staging_bucket" {
+  value = module.build.staging_bucket
+}
+
+output "ingestion_url" {
+  description = "Internal-only, IAM-authenticated URL of the ingestion service."
+  value       = one(module.ingestion_service[*].uri)
+}
+
+output "eventarc_triggers" {
+  value = one(module.eventarc[*].trigger_names)
+}
+
 output "pubsub_dead_letter_subscription" {
   value = module.pubsub.dead_letter_subscription_name
 }

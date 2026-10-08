@@ -1,0 +1,58 @@
+{
+  "_comment": "Shape copied from a real Admin Activity entry in the lab project (2026-10-08); identifying values replaced.",
+  "insertId": "pkwn2ad62zg",
+  "logName": "projects/lab-project/logs/cloudaudit.googleapis.com%2Factivity",
+  "protoPayload": {
+    "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+    "authenticationInfo": {
+      "principalEmail": "admin@example.test",
+      "principalSubject": "user:admin@example.test"
+    },
+    "authorizationInfo": [
+      {
+        "granted": true,
+        "permission": "resourcemanager.projects.setIamPolicy",
+        "permissionType": "ADMIN_WRITE",
+        "resource": "projects/lab-project"
+      }
+    ],
+    "methodName": "SetIamPolicy",
+    "request": {
+      "@type": "type.googleapis.com/google.iam.v1.SetIamPolicyRequest",
+      "policy": {
+        "bindings": [
+          {"role": "roles/owner", "members": ["user:admin@example.test", "user:outsider@external.test"]}
+        ],
+        "etag": "BwZdTxVCWSU="
+      },
+      "resource": "lab-project",
+      "updateMask": "bindings,etag,auditConfigs"
+    },
+    "requestMetadata": {
+      "callerIp": "203.0.113.10",
+      "callerSuppliedUserAgent": "google-cloud-sdk gcloud/588.0.0"
+    },
+    "resourceName": "projects/lab-project",
+    "response": {
+      "@type": "type.googleapis.com/google.iam.v1.Policy",
+      "bindings": [
+        {"role": "roles/owner", "members": ["user:admin@example.test", "user:outsider@external.test"]}
+      ],
+      "etag": "BwZdTxt0IY4="
+    },
+    "serviceData": {
+      "@type": "type.googleapis.com/google.iam.v1.logging.AuditData",
+      "policyDelta": {
+        "bindingDeltas": [
+          {"action": "ADD", "member": "user:outsider@external.test", "role": "roles/owner"}
+        ]
+      }
+    },
+    "serviceName": "cloudresourcemanager.googleapis.com",
+    "status": {}
+  },
+  "receiveTimestamp": "2026-10-08T07:23:25.473073108Z",
+  "resource": {"labels": {"project_id": "lab-project"}, "type": "project"},
+  "severity": "NOTICE",
+  "timestamp": "2026-10-08T07:23:23.931369Z"
+}

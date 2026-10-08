@@ -61,11 +61,12 @@ module "artifact_registry" {
 }
 
 module "pubsub" {
-  source                 = "../../modules/pubsub"
-  project_id             = var.project_id
-  topic_name             = var.pubsub_topic_name
-  dead_letter_topic_name = "${var.pubsub_topic_name}-dead-letter"
-  labels                 = local.common_labels
+  source                  = "../../modules/pubsub"
+  project_id              = var.project_id
+  topic_name              = var.pubsub_topic_name
+  dead_letter_topic_name  = "${var.pubsub_topic_name}-dead-letter"
+  create_tap_subscription = true
+  labels                  = local.common_labels
   publisher_members = {
     ingestion = module.iam.members["ingestion"]
   }
@@ -98,4 +99,79 @@ module "bigquery" {
   depends_on = [module.apis]
 }
 
-# Added in Phase 2: module "cloud_run", module "eventarc", module "logging".
+# ---------------------------------------------------------------------------
+# Phase 2: build pipeline, ingestion service, Eventarc triggers
+# ---------------------------------------------------------------------------
+
+module "build" {
+  source      = "../../modules/build"
+  project_id  = var.project_id
+  region      = var.region
+  bucket_name = "${var.project_id}-secmon-build"
+  labels      = local.common_labels
+  reader_members = {
+    deployer = module.iam.members["deployer"]
+  }
+
+  depends_on = [module.apis]
+}
+
+locals {
+  # Images are written to images.auto.tfvars.json by scripts/deploy.*; a service is
+  # only created once its image exists.
+  ingestion_image = lookup(var.images, "ingestion", null)
+
+  service_env = {
+    APP_ENV             = "lab"
+    GCP_PROJECT_ID      = var.project_id
+    GCP_REGION          = var.region
+    PUBSUB_TOPIC        = var.pubsub_topic_name
+    BIGQUERY_DATASET    = var.dataset_name
+    LOG_LEVEL           = "INFO"
+    REMEDIATION_ENABLED = tostring(var.feature_flags.remediation_enabled)
+    DRY_RUN             = tostring(var.feature_flags.dry_run)
+  }
+
+  # Admin Activity methods delivered to ingestion. Names marked "observed" were seen in
+  # this project's real audit logs; the others follow the services' documented naming
+  # and are confirmed by the Phase 2 verification test.
+  audit_log_methods = {
+    project-iam   = { service_name = "cloudresourcemanager.googleapis.com", method_name = "SetIamPolicy" }            # observed
+    sa-create     = { service_name = "iam.googleapis.com", method_name = "google.iam.admin.v1.CreateServiceAccount" } # observed
+    sa-key-create = { service_name = "iam.googleapis.com", method_name = "google.iam.admin.v1.CreateServiceAccountKey" }
+    sa-iam        = { service_name = "iam.googleapis.com", method_name = "google.iam.admin.v1.SetIAMPolicy" }
+    bucket-iam    = { service_name = "storage.googleapis.com", method_name = "storage.setIamPermissions" }
+    bucket-update = { service_name = "storage.googleapis.com", method_name = "storage.buckets.update" }
+  }
+}
+
+module "ingestion_service" {
+  source = "../../modules/cloud-run"
+  count  = local.ingestion_image == null ? 0 : 1
+
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.ingestion
+  image                 = local.ingestion_image
+  service_account_email = module.iam.emails["ingestion"]
+  env                   = local.service_env
+  labels                = local.common_labels
+  invoker_members = {
+    eventarc = module.iam.members["eventarc"]
+  }
+}
+
+module "eventarc" {
+  source = "../../modules/eventarc"
+  count  = local.ingestion_image == null || !var.feature_flags.eventarc_enabled ? 0 : 1
+
+  project_id                    = var.project_id
+  audit_log_methods             = local.audit_log_methods
+  trigger_service_account_email = module.iam.emails["eventarc"]
+  destination_service           = module.ingestion_service[0].name
+  destination_region            = var.region
+  labels                        = local.common_labels
+
+  # The trigger identity must be able to invoke the service before events arrive.
+  depends_on = [module.ingestion_service]
+}

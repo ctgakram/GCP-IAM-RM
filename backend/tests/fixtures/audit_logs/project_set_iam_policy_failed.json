@@ -1,0 +1,21 @@
+{
+  "_comment": "Shape copied from a real failed SetIamPolicy (Terraform retry) in the lab project; identifying values replaced.",
+  "insertId": "f41lq0e2k3a",
+  "logName": "projects/lab-project/logs/cloudaudit.googleapis.com%2Factivity",
+  "protoPayload": {
+    "@type": "type.googleapis.com/google.cloud.audit.AuditLog",
+    "authenticationInfo": {"principalEmail": "admin@example.test"},
+    "methodName": "SetIamPolicy",
+    "request": {
+      "@type": "type.googleapis.com/google.iam.v1.SetIamPolicyRequest",
+      "policy": {"bindings": [{"role": "roles/editor", "members": ["user:admin@example.test"]}]},
+      "resource": "lab-project"
+    },
+    "resourceName": "projects/lab-project",
+    "serviceName": "cloudresourcemanager.googleapis.com",
+    "status": {"code": 3, "message": "Exception calling IAM: Service account 281560682124001 does not exist."}
+  },
+  "resource": {"labels": {"project_id": "lab-project"}, "type": "project"},
+  "severity": "ERROR",
+  "timestamp": "2026-10-08T07:23:20.120000Z"
+}

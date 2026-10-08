@@ -2,7 +2,10 @@ import pytest
 
 from common.config import Settings, get_settings
 
-_ENV_VARS = [name.upper() for name in Settings.model_fields]
+_ENV_VARS = [name.upper() for name in Settings.model_fields] + [
+    "PUBSUB_EMULATOR_HOST",
+    "FIRESTORE_EMULATOR_HOST",
+]
 
 
 @pytest.fixture(autouse=True)

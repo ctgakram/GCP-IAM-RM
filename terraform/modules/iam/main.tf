@@ -25,7 +25,7 @@ locals {
     }
     deployer = {
       display_name = "SecMon deployer"
-      description  = "Builds and deploys the platform's containers (permissions added in Phase 2)."
+      description  = "Identity of Cloud Build builds: reads build sources, pushes images, writes build logs."
     }
     eventarc = {
       display_name = "SecMon Eventarc trigger"
@@ -41,6 +41,7 @@ locals {
     api-bq-jobs           = { sa = "api", role = "roles/bigquery.jobUser" }
     remediation-firestore = { sa = "remediation", role = "roles/datastore.user" }
     eventarc-receiver     = { sa = "eventarc", role = "roles/eventarc.eventReceiver" }
+    deployer-build-logs   = { sa = "deployer", role = "roles/logging.logWriter" }
   }
 }
 
