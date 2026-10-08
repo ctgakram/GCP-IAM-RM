@@ -332,6 +332,56 @@ gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayloa
 
 Or open Firestore → `findings` in the console. Synthetic findings carry `synthetic: true`.
 
+## Phase 7: API and dashboard
+
+### Run locally (current way to use the dashboard)
+
+```powershell
+.\scripts\start_local.ps1              # real lab data (needs: gcloud auth application-default login)
+.\scripts\start_local.ps1 -Data demo   # offline synthetic demo data, no GCP access
+```
+
+Open http://localhost:3000. The API docs are at http://localhost:8000/api/docs.
+
+- **Local mode:** the API runs with `AUTH_MODE=local` as `LOCAL_USER_EMAIL` (default: the lab
+  owner, an admin in `access.yaml`).
+- **Lab data:** the API reads Firestore and BigQuery with your own Application Default
+  Credentials, so nothing new is deployed.
+
+### Demo data
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\seed_demo_data.py                         # preview
+backend\.venv\Scripts\python.exe scripts\seed_demo_data.py --publish --project <id> # into the lab, via Pub/Sub
+```
+
+The demo set is produced by the real rules and model: 3 critical, 5 high and 8 medium
+findings. LOW is not reachable with ctx-1.0, and that is reported rather than fabricated.
+
+### Cloud deployment behind IAP (Phase 7b: needs a manual prerequisite)
+
+Planned design:
+- **Dashboard:** Cloud Run service `secmon-dashboard`, with IAP enabled
+  (`iap_enabled = true`). Users need `roles/iap.httpsResourceAccessor`. The IAP service agent
+  needs `roles/run.invoker`.
+- **API:** Cloud Run service `secmon-api`, internal-only. Only the dashboard identity may
+  invoke it.
+- **Identity:** the dashboard calls the API with its own ID token (`API_AUDIENCE`) and forwards
+  the user's IAP JWT. The API verifies it with `IAP_AUDIENCE` and applies `access.yaml`.
+
+**Manual prerequisite.** The lab project has no organization, so Google requires a **custom
+OAuth client** for IAP (Cloud Run IAP documentation). The project owner creates it once in the
+console:
+1. Google Auth Platform → Branding: app name, support email. Audience: **External**, and add
+   the team's emails as test users.
+2. Clients → Create client → Web application. Note the client ID and secret.
+3. Give both to the deployment as Terraform variables; they are never committed.
+
+Console menu names change over time. If these differ, follow "Configure IAP for Cloud Run →
+custom OAuth client" in the Cloud Run documentation.
+
+Until then the dashboard is used locally, as above.
+
 ## Later phases
 
-- Phase 7: REST API and dashboard on top of these findings.
+- Phase 8: email and Slack alerting.

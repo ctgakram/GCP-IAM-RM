@@ -71,10 +71,12 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Auto-resolve for deleted service-account keys (add `DeleteServiceAccountKey` trigger)
 
 ## Phase 7: API & dashboard
-- [ ] REST endpoints + OpenAPI
-- [ ] Dashboard, findings, finding detail with "Why this score?", identities, resources, events, rules, settings
-- [ ] Demo seed data (3/5/8/5), marked synthetic
-- [ ] Authentication
+- [x] REST endpoints (all from brief §26 + /me, finding status, settings) with OpenAPI; `docs/api.md`
+- [x] Dashboard: 10 pages incl. finding detail with "Why this score?", event timeline, lifecycle actions, baseline vs context everywhere
+- [x] Demo data via the real pipeline: 3 critical / 5 high / 8 medium; LOW = 0 (not reachable with ctx-1.0, reported)
+- [x] Auth: IAP JWT verification + admin/viewer roles; local developer mode refused on Cloud Run
+- [x] Tests: 235 backend unit tests (16 API), frontend typecheck + build; all pages verified against real lab data
+- [ ] 7b: cloud deployment of dashboard + API behind IAP (needs the OAuth client from the project owner)
 
 ## Phase 8: Alerting
 - [ ] Email + Slack providers, thresholds, grouping/dedup

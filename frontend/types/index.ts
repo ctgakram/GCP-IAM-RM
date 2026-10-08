@@ -1,4 +1,4 @@
-// Mirrors backend/models. Kept in sync manually until the API is generated from OpenAPI (Phase 7).
+// API response shapes (backend/api/main.py, backend/api/views.py).
 
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
@@ -11,13 +11,41 @@ export type FindingStatus =
   | "RESOLVED"
   | "REOPENED";
 
-export interface RiskComponents {
-  privilege_severity: number;
-  exposure_severity: number;
-  asset_sensitivity: number;
-  scope_severity: number;
-  identity_risk: number;
-  contextual_factor: number;
+export interface Me {
+  email: string;
+  role: "admin" | "viewer";
+  data_source: "demo" | "gcp";
+  remediation_enabled: boolean;
+  dry_run: boolean;
+}
+
+export interface FindingSummary {
+  finding_id: string;
+  rule_id: string;
+  title: string;
+  severity: Severity;
+  risk_score: number;
+  baseline_score: number | null;
+  baseline_severity: Severity | null;
+  status: FindingStatus;
+  principal: string | null;
+  resource: string;
+  project: string | null;
+  environment: string | null;
+  sensitivity: string | null;
+  first_seen: string;
+  last_seen: string;
+  resolved_at: string | null;
+  occurrence_count: number;
+  detection_source: string | null;
+  synthetic: boolean;
+}
+
+export interface ComponentScore {
+  value: number;
+  weight: number;
+  contribution: number;
+  reason: string;
 }
 
 export interface FrameworkMapping {
@@ -27,35 +55,139 @@ export interface FrameworkMapping {
   control_title: string;
 }
 
-export interface Finding {
-  finding_id: string;
-  rule_id: string;
-  title: string;
+export interface StatusChange {
+  status: FindingStatus;
+  at: string;
+  by: string;
+  note: string;
+}
+
+export interface FindingDetail extends Omit<FindingSummary, "baseline_severity"> {
   description: string;
-  principal: string | null;
-  resource: string;
-  project: string | null;
   evidence: Record<string, unknown>;
-  severity: Severity;
-  risk_score: number;
-  baseline_score: number | null;
-  risk_components: RiskComponents | null;
+  baseline_severity: Severity | null;
+  risk: {
+    model_version: string;
+    risk_score: number;
+    severity: Severity;
+    components: Record<string, ComponentScore>;
+    primary_contributors: string[];
+    baseline_score: number;
+    baseline_severity: Severity;
+  } | null;
   framework_mappings: FrameworkMapping[];
   recommended_action: string;
   remediation_supported: boolean;
-  status: FindingStatus;
-  first_seen: string;
+  status_history: StatusChange[];
+  match_key: string;
+  last_event_id: string | null;
+}
+
+export interface IdentityRow {
+  identity: string;
+  kind: string;
+  risk_score: number;
+  open_findings: number;
+  total_findings: number;
+  highest_severity: Severity | null;
+  privileged_roles: string[];
+  resources: string[];
   last_seen: string;
-  resolved_at: string | null;
-  remediated_at: string | null;
   synthetic: boolean;
 }
 
-export interface HealthResponse {
-  status: string;
-  service: string;
-  version: string;
-  environment: string;
-  remediation_enabled: boolean;
-  dry_run: boolean;
+export interface ResourceRow {
+  resource: string;
+  kind: string | null;
+  environment: string | null;
+  sensitivity: string | null;
+  public_access_prevention_enforced: boolean | null;
+  risk_score: number;
+  open_findings: number;
+  total_findings: number;
+  highest_severity: Severity | null;
+  rules: string[];
+  synthetic: boolean;
+}
+
+export interface Summary {
+  total_findings: number;
+  open_findings: number;
+  resolved_findings: number;
+  by_severity: Record<Severity, number>;
+  by_status: Record<string, number>;
+  by_rule: Record<string, number>;
+  exposure: Record<string, number>;
+  average_open_risk: number | null;
+  average_open_baseline: number | null;
+  top_identities: IdentityRow[];
+  top_resources: ResourceRow[];
+}
+
+export interface TrendPoint {
+  date: string;
+  CRITICAL: number;
+  HIGH: number;
+  MEDIUM: number;
+  LOW: number;
+  avg_context: number | null;
+  avg_baseline: number | null;
+}
+
+export interface EventRow {
+  event_id: string;
+  source: string;
+  event_time: string;
+  receive_time: string;
+  processed_at: string | null;
+  service_name?: string;
+  method_name: string;
+  principal_email: string | null;
+  resource_name: string;
+  change_type?: string;
+  matched_rules: string[] | null;
+}
+
+export interface Rule {
+  rule_id: string;
+  name: string;
+  static_severity: Severity;
+  equivalent_scc_detector: string | null;
+  remediation_guidance: string;
+  framework_mappings: FrameworkMapping[];
+  open_findings: number;
+}
+
+export interface LatencyStats {
+  n: number;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  median: number | null;
+  p95: number | null;
+}
+
+export type Latency = Record<string, Record<string, LatencyStats>>;
+
+export interface Accuracy {
+  events_evaluated: number;
+  events_fully_correct: number;
+  tp: number;
+  fp: number;
+  fn: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  by_rule: { rule_id: string; tp: number; fp: number; fn: number; precision: number | null; recall: number | null; f1: number | null }[];
+}
+
+export interface PlatformSettings {
+  risk_model: { version: string; weights: Record<string, number>; baseline_scores: Record<string, number> };
+  severity_thresholds: { medium: number; high: number; critical: number };
+  service_account_key_max_age_days: number;
+  internal_identities: { internal_emails: string[]; internal_domains: string[]; internal_service_account_patterns: string[] };
+  asset_defaults: Record<string, string>;
+  network_policy: { internet_ranges: string[]; forbidden_ports: number[] };
+  remediation: { enabled: boolean; dry_run: boolean };
+  data_source: string;
 }

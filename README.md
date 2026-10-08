@@ -3,9 +3,9 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 6 complete. Detected misconfigurations are persistent findings with a
-> lifecycle (open → resolved → reopened, automatically from real changes), both risk scores
-> and an explanation; an hourly current-state scan runs automatically.** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 7 complete (locally). The dashboard and REST API show live findings, the
+> "Why this score?" explanation, identities, resources, events and research analytics.
+> Start it with `.\scripts\start_local.ps1`.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview
@@ -170,6 +170,7 @@ git-ignored.
 - [Decision log](docs/decisions.md)
 - [Security rules and framework mappings](docs/security-rules.md)
 - [Risk model](docs/risk-model.md)
+- [REST API](docs/api.md)
 - [Deployment](docs/deployment.md)
 - [IAM](docs/iam.md)
 
