@@ -1,0 +1,19 @@
+# Architecture decision log
+
+Short records of decisions and assumptions, so they can be cited in the thesis and revisited.
+
+| # | Decision | Reason | Status |
+|---|---|---|---|
+| D1 | Pub/Sub, not Kafka | Brief §2.2; serverless, scale-to-zero, native Eventarc integration. Kafka is reconsidered only if an experiment shows Pub/Sub is insufficient. | Accepted |
+| D2 | Four backend services (ingestion, analyzer, api, remediation); rules/risk/context are shared libraries | Keeps the system manageable for two students; a separate remediation service allows a separate least-privilege identity. | Accepted |
+| D3 | One backend Dockerfile with a `SERVICE` build arg | One dependency set and image recipe; simpler CI. | Accepted |
+| D4 | Rules return an unscored `RuleMatch`; the risk engine scores it | Lets the same match be scored by the baseline and the context-aware model for the core research comparison. | Accepted |
+| D5 | `Finding` stores both `risk_score` (context-aware) and `baseline_score` (static) | Enables static-vs-contextual analysis directly from stored findings. | Accepted |
+| D6 | Health path `/health` (not `/healthz`) | Cloud Run reserves some URL paths ending in `z`. | Accepted |
+| D7 | Backend unit tests in `backend/tests`, cross-component tests in top-level `tests/` | Unit tests stay next to code; the top-level folder holds integration, performance and scenario suites. | Accepted |
+| D8 | Settings via pydantic-settings; `REMEDIATION_ENABLED=false`, `DRY_RUN=true` defaults covered by tests | Brief §3; makes the safety defaults hard to change by accident. | Accepted |
+| D9 | MIT licence | Placeholder choice for an academic open repository. **Change if the university requires otherwise.** | Assumption |
+| D10 | Google Cloud SDKs added only in the phase that first needs them | Minimal dependencies (brief §53). | Accepted |
+| D11 | Frontend: Next.js App Router + Tailwind v4 + Vitest; no ESLint in Phase 0 | Minimal toolchain; linting can be added in Phase 11. | Accepted |
+| D12 | Terraform local state in Phase 0; optional GCS backend documented in Phase 1 | No bucket exists before the lab is bootstrapped. | Accepted |
+| D13 | Synthetic events carry `source=SYNTHETIC`, and findings from them carry `synthetic=true` | Demo/experiment data must never be confused with real events (brief §56). | Accepted |

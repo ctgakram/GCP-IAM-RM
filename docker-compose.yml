@@ -1,0 +1,58 @@
+# Local development stack: GCP emulators + backend services + dashboard.
+# Usage:  docker compose up --build
+# No real GCP resources are touched in this mode.
+
+x-backend: &backend
+  build:
+    context: ./backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    APP_ENV: local
+    PUBSUB_EMULATOR_HOST: pubsub-emulator:8085
+    FIRESTORE_EMULATOR_HOST: firestore-emulator:8080
+    GCP_PROJECT_ID: local-dev-project
+    REMEDIATION_ENABLED: "false"
+    DRY_RUN: "true"
+  depends_on:
+    - pubsub-emulator
+    - firestore-emulator
+
+services:
+  pubsub-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud beta emulators pubsub start --project=local-dev-project --host-port=0.0.0.0:8085
+    ports: ["8085:8085"]
+
+  firestore-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: gcloud emulators firestore start --project=local-dev-project --host-port=0.0.0.0:8080
+    ports: ["8080:8080"]
+
+  ingestion:
+    <<: *backend
+    build: { context: ./backend, args: { SERVICE: ingestion } }
+    ports: ["8001:8080"]
+
+  analyzer:
+    <<: *backend
+    build: { context: ./backend, args: { SERVICE: analyzer } }
+    ports: ["8002:8080"]
+
+  remediation:
+    <<: *backend
+    build: { context: ./backend, args: { SERVICE: remediation } }
+    ports: ["8003:8080"]
+
+  api:
+    <<: *backend
+    build: { context: ./backend, args: { SERVICE: api } }
+    ports: ["8000:8080"]
+
+  dashboard:
+    # NEXT_PUBLIC_* values are inlined at build time; passed as a build arg once the
+    # dashboard starts calling the API in Phase 7.
+    build: { context: ./frontend }
+    ports: ["3000:8080"]
+    depends_on: [api]

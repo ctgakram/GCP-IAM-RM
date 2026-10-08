@@ -1,0 +1,75 @@
+# Development checklist
+
+Tick an item only after it has been verified (tests run / resource observed).
+
+## Phase 0: Repository & architecture
+- [x] Repository structure (backend, frontend, terraform, scripts, tests, docs, experiments)
+- [x] README, architecture document, implementation plan, decision log
+- [x] Backend skeleton: config (safe defaults), JSON logging, models, rule interface, severity bands, 4 service apps with health checks
+- [x] Backend unit tests written
+- [x] Frontend skeleton: layout, navigation, 10 routes, types, API client, severity helper + test
+- [x] Terraform skeleton: lab environment + 9 module stubs, `terraform.tfvars.example`
+- [x] docker-compose for local development, CI workflow
+- [x] Backend `ruff check` clean and `pytest` green: 33 passed, 99% coverage (Python 3.12.10, verified 2026-10-07)
+- [x] All 4 backend services start locally and `/health` (`/api/health`) returns OK with dry-run on
+- [x] Frontend `npm install`, `typecheck`, `test` (9 passed), `build` pass (Node 24.19.0, Next 15.5)
+- [x] Dashboard serves all routes locally (`npm start`, port 3000); security headers present
+- [ ] `terraform fmt -check` + `terraform validate` pass: needs Terraform >= 1.6 (moved to Phase 1)
+- [ ] Docker Compose stack: needs Docker Desktop (optional)
+- [ ] git repository initialised and first commit made: needs git
+
+## Phase 1: Terraform & GCP foundation
+- [ ] Lab project ID and region supplied
+- [ ] Provider version pinned after checking current release
+- [ ] apis, iam, artifact-registry, pubsub (+DLQ), firestore, bigquery modules
+- [ ] `docs/iam.md` (every role + justification)
+- [ ] `scripts/setup_gcp.sh`, `scripts/destroy_lab.sh`, `docs/deployment.md`
+- [ ] `terraform apply` verified in lab; destroy verified
+
+## Phase 2: Event ingestion
+- [ ] Audit-log CloudEvent → NormalizedSecurityEvent parser (+ tests with recorded sample payloads)
+- [ ] Pub/Sub publisher, Eventarc triggers, Cloud Run deployment, `deploy.sh`
+- [ ] Real lab IAM change observed on Pub/Sub
+
+## Phase 3: Pub/Sub pipeline
+- [ ] Analyzer push endpoint, dedup store, dead-letter handling
+- [ ] Synthetic event generator (7 scenarios)
+- [ ] Emulator integration test
+
+## Phase 4: Rule engine
+- [ ] Rule registry and 10 rules with positive/negative tests
+- [ ] Context enricher + asset classification config
+- [ ] CIS / NIST mapping data with framework versions
+
+## Phase 5: Risk scoring
+- [ ] Baseline and context-aware models, weights in config
+- [ ] Score explanation ("primary contributors")
+- [ ] `docs/risk-model.md` with worked examples
+
+## Phase 6: Persistence
+- [ ] Firestore repositories, finding lifecycle
+- [ ] BigQuery history tables (partitioned, expiring)
+
+## Phase 7: API & dashboard
+- [ ] REST endpoints + OpenAPI
+- [ ] Dashboard, findings, finding detail with "Why this score?", identities, resources, events, rules, settings
+- [ ] Demo seed data (3/5/8/5), marked synthetic
+- [ ] Authentication
+
+## Phase 8: Alerting
+- [ ] Email + Slack providers, thresholds, grouping/dedup
+
+## Phase 9: Controlled remediation
+- [ ] Policy, allowlist, dry-run, approval, verification, records, rollback
+
+## Phase 10: Testing & benchmarks
+- [ ] Integration + performance harness, metrics collection
+
+## Phase 11: Security hardening
+- [ ] Threat model, security tests, rate limiting, CORS/headers review
+
+## Phase 12: Research experiments
+- [ ] Experiments 1–7, sensitivity analysis, cost measurement
+
+## Phase 13: Documentation & thesis material
+- [ ] All docs complete; figures regenerated from results

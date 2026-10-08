@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored) and fill in your DEDICATED lab project.
+project_id  = "your-lab-project-id"
+region      = "us-central1"
+environment = "lab"
+
+# bucket_name = "your-lab-project-id-secmon-test"
+
+feature_flags = {
+  remediation_enabled = false
+  dry_run             = true
+  eventarc_enabled    = true
+}
