@@ -3,7 +3,11 @@ project_id  = "your-lab-project-id"
 region      = "us-central1"
 environment = "lab"
 
-# bucket_name = "your-lab-project-id-secmon-test"
+# Optional overrides (defaults shown)
+# firestore_location                 = null   # null = same as region
+# bigquery_partition_expiration_days = 90
+# artifact_repository_id             = "secmon"
+# pubsub_topic_name                  = "security-events"
 
 feature_flags = {
   remediation_enabled = false

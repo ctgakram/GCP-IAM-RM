@@ -36,6 +36,7 @@ npm-debug.log*
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+*.tfplan
 crash.log
 .terraform.lock.hcl.bak
 

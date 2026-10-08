@@ -1,7 +1,13 @@
-# Module: apis
-# Purpose: Enables the Google Cloud APIs the platform needs (Phase 1).
+# Enables the Google Cloud APIs the platform uses.
 #
-# Planned resources:
-# google_project_service for: Cloud Run, Eventarc, Pub/Sub, Firestore, BigQuery, Cloud Asset Inventory, IAM, Cloud Logging, Artifact Registry, Secret Manager (only if used).
-#
-# Phase 0 skeleton: no resources are created yet.
+# deletion_policy = "ABANDON": `terraform destroy` leaves the APIs enabled. Disabling
+# APIs on destroy can break unrelated resources and is slow to undo; enabled APIs on
+# their own cost nothing.
+
+resource "google_project_service" "this" {
+  for_each = toset(var.services)
+
+  project         = var.project_id
+  service         = each.value
+  deletion_policy = "ABANDON"
+}

@@ -1,0 +1,11 @@
+[
+  {"name": "alert_id", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "finding_id", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "group_key", "type": "STRING", "mode": "NULLABLE", "description": "Key used to group/deduplicate alerts"},
+  {"name": "channel", "type": "STRING", "mode": "REQUIRED", "description": "email | slack"},
+  {"name": "severity", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "status", "type": "STRING", "mode": "REQUIRED", "description": "SENT | SUPPRESSED | FAILED"},
+  {"name": "error", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "created_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+  {"name": "sent_at", "type": "TIMESTAMP", "mode": "NULLABLE"}
+]

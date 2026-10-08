@@ -1,7 +1,15 @@
-# Module: firestore
-# Purpose: Operational datastore for findings, assets, alerts, remediation records (Phase 1/6).
+# Operational datastore: findings, assets, risk scores, alerts, remediation records,
+# processed event IDs (deduplication).
 #
-# Planned resources:
-# google_firestore_database in Native mode.
-#
-# Phase 0 skeleton: no resources are created yet.
+# Lab settings: delete protection off and deletion_policy = "DELETE" so that
+# `terraform destroy` removes the database. The provider defaults to "ABANDON",
+# which would silently leave the database and its data behind.
+
+resource "google_firestore_database" "this" {
+  project                 = var.project_id
+  name                    = var.database_name
+  location_id             = var.location
+  type                    = "FIRESTORE_NATIVE"
+  delete_protection_state = "DELETE_PROTECTION_DISABLED"
+  deletion_policy         = "DELETE"
+}

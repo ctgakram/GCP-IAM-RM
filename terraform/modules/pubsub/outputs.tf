@@ -1,0 +1,15 @@
+output "topic_id" {
+  value = google_pubsub_topic.events.id
+}
+
+output "topic_name" {
+  value = google_pubsub_topic.events.name
+}
+
+output "dead_letter_topic_id" {
+  value = google_pubsub_topic.dead_letter.id
+}
+
+output "dead_letter_subscription_name" {
+  value = google_pubsub_subscription.dead_letter_inspect.name
+}

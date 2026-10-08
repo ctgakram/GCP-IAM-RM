@@ -1,0 +1,17 @@
+[
+  {"name": "finding_id", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "rule_id", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "scoring_model", "type": "STRING", "mode": "REQUIRED", "description": "baseline | context_aware"},
+  {"name": "model_version", "type": "STRING", "mode": "REQUIRED", "description": "Version of the weights/threshold configuration"},
+  {"name": "risk_score", "type": "FLOAT", "mode": "REQUIRED"},
+  {"name": "severity", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "privilege_severity", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "exposure_severity", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "asset_sensitivity", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "scope_severity", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "identity_risk", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "contextual_factor", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "weights", "type": "JSON", "mode": "NULLABLE", "description": "Weights used for this calculation"},
+  {"name": "synthetic", "type": "BOOLEAN", "mode": "REQUIRED"},
+  {"name": "scored_at", "type": "TIMESTAMP", "mode": "REQUIRED"}
+]

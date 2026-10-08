@@ -9,7 +9,7 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "GCP region for regional resources (e.g. Cloud Run, Artifact Registry)."
+  description = "GCP region for regional resources (Cloud Run, Artifact Registry, BigQuery, Firestore)."
   type        = string
 }
 
@@ -24,8 +24,14 @@ variable "environment" {
   }
 }
 
+variable "name_prefix" {
+  description = "Prefix for service-account IDs."
+  type        = string
+  default     = "secmon"
+}
+
 variable "service_names" {
-  description = "Cloud Run service names."
+  description = "Cloud Run service names (used from Phase 2)."
   type = object({
     ingestion   = string
     analyzer    = string
@@ -42,20 +48,44 @@ variable "service_names" {
   }
 }
 
+variable "artifact_repository_id" {
+  description = "Artifact Registry Docker repository ID."
+  type        = string
+  default     = "secmon"
+}
+
+variable "pubsub_topic_name" {
+  description = "Pub/Sub topic for normalized security events. The dead-letter topic is '<name>-dead-letter'."
+  type        = string
+  default     = "security-events"
+}
+
+variable "firestore_location" {
+  description = "Firestore location ID. null = use var.region."
+  type        = string
+  default     = null
+}
+
 variable "dataset_name" {
   description = "BigQuery dataset for historical analytics."
   type        = string
   default     = "security_monitor"
 }
 
+variable "bigquery_partition_expiration_days" {
+  description = "BigQuery partition retention in days (keeps lab storage cost bounded)."
+  type        = number
+  default     = 90
+}
+
 variable "bucket_name" {
-  description = "Name of the intentionally misconfigurable TEST bucket used in experiments (null = not created)."
+  description = "Name of the intentionally misconfigurable TEST bucket used in experiments (null = not created; used from Phase 2)."
   type        = string
   default     = null
 }
 
 variable "feature_flags" {
-  description = "Feature switches. Remediation is disabled and dry-run by default."
+  description = "Feature switches passed to the services. Remediation is disabled and dry-run by default."
   type = object({
     remediation_enabled = bool
     dry_run             = bool

@@ -3,13 +3,13 @@ variable "project_id" {
   type        = string
 }
 
-variable "region" {
-  description = "GCP region for regional resources."
+variable "location" {
+  description = "Firestore location ID (regional, e.g. us-central1, or multi-region, e.g. nam5)."
   type        = string
 }
 
-variable "labels" {
-  description = "Labels applied to every resource created by this module."
-  type        = map(string)
-  default     = {}
+variable "database_name" {
+  description = "Firestore database ID."
+  type        = string
+  default     = "(default)"
 }

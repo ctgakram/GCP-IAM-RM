@@ -2,10 +2,10 @@ terraform {
   required_version = ">= 1.6"
 
   required_providers {
-    # Exact version is pinned in Phase 1 after checking the current provider release.
+    # 8.6.0 was the latest release when Phase 1 was written (2026-10); the lock file pins the exact build.
     google = {
       source  = "hashicorp/google"
-      version = ">= 6.0, < 8.0"
+      version = "~> 8.6"
     }
   }
 

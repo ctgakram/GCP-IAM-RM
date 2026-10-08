@@ -1,0 +1,16 @@
+[
+  {"name": "event_id", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "source", "type": "STRING", "mode": "REQUIRED", "description": "AUDIT_LOG | ASSET_INVENTORY | SYNTHETIC"},
+  {"name": "event_time", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When GCP recorded the change"},
+  {"name": "receive_time", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When the ingestion service received it"},
+  {"name": "service_name", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "method_name", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "principal_email", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "principal_type", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "project_id", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "resource_name", "type": "STRING", "mode": "REQUIRED"},
+  {"name": "resource_type", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "change_type", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "raw_event_reference", "type": "STRING", "mode": "NULLABLE", "description": "Pointer to the original Cloud Logging entry"},
+  {"name": "processed_at", "type": "TIMESTAMP", "mode": "NULLABLE", "description": "When the analyzer finished processing"}
+]

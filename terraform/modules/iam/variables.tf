@@ -3,13 +3,8 @@ variable "project_id" {
   type        = string
 }
 
-variable "region" {
-  description = "GCP region for regional resources."
+variable "name_prefix" {
+  description = "Prefix for service-account IDs (account IDs must be 6-30 characters)."
   type        = string
-}
-
-variable "labels" {
-  description = "Labels applied to every resource created by this module."
-  type        = map(string)
-  default     = {}
+  default     = "secmon"
 }

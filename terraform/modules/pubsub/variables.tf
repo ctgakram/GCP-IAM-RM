@@ -3,9 +3,20 @@ variable "project_id" {
   type        = string
 }
 
-variable "region" {
-  description = "GCP region for regional resources."
+variable "topic_name" {
+  description = "Topic carrying normalized security events."
   type        = string
+}
+
+variable "dead_letter_topic_name" {
+  description = "Topic receiving messages that could not be processed after retries."
+  type        = string
+}
+
+variable "publisher_members" {
+  description = "Members allowed to publish to the events topic, keyed by a stable name."
+  type        = map(string)
+  default     = {}
 }
 
 variable "labels" {

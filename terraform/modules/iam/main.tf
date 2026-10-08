@@ -1,9 +1,62 @@
-# Module: iam
-# Purpose: Dedicated least-privilege service accounts (Phase 1).
+# Dedicated least-privilege identities for the platform (brief section 28).
 #
-# Planned resources:
-# google_service_account: ingestion, analyzer, remediation, deployment.
-# Role bindings are granted per service; remediation-only permissions are NOT given to the analyzer.
-# Every role is documented in docs/iam.md.
-#
-# Phase 0 skeleton: no resources are created yet.
+# Only PROJECT-level roles are granted here, and only where no narrower
+# resource-level grant exists. Resource-level grants (Pub/Sub topic, BigQuery
+# dataset, Artifact Registry repository) live in the module that owns the resource.
+# Every role is justified in docs/iam.md. No service-account keys are ever created.
+
+locals {
+  service_accounts = {
+    ingestion = {
+      display_name = "SecMon ingestion"
+      description  = "Receives Eventarc audit-log events and publishes normalized events to Pub/Sub."
+    }
+    analyzer = {
+      display_name = "SecMon analyzer"
+      description  = "Runs rules and risk scoring; read-only access to IAM/asset state."
+    }
+    api = {
+      display_name = "SecMon API"
+      description  = "Serves the dashboard API; reads findings and records remediation approvals."
+    }
+    remediation = {
+      display_name = "SecMon remediation"
+      description  = "Executes predefined, allowlisted remediation actions (write permissions added in Phase 9)."
+    }
+    deployer = {
+      display_name = "SecMon deployer"
+      description  = "Builds and deploys the platform's containers (permissions added in Phase 2)."
+    }
+    eventarc = {
+      display_name = "SecMon Eventarc trigger"
+      description  = "Identity of the Eventarc triggers that deliver audit-log events to ingestion."
+    }
+  }
+
+  project_roles = {
+    analyzer-firestore    = { sa = "analyzer", role = "roles/datastore.user" }
+    analyzer-asset-viewer = { sa = "analyzer", role = "roles/cloudasset.viewer" }
+    analyzer-iam-reviewer = { sa = "analyzer", role = "roles/iam.securityReviewer" }
+    api-firestore         = { sa = "api", role = "roles/datastore.user" }
+    api-bq-jobs           = { sa = "api", role = "roles/bigquery.jobUser" }
+    remediation-firestore = { sa = "remediation", role = "roles/datastore.user" }
+    eventarc-receiver     = { sa = "eventarc", role = "roles/eventarc.eventReceiver" }
+  }
+}
+
+resource "google_service_account" "this" {
+  for_each = local.service_accounts
+
+  project      = var.project_id
+  account_id   = "${var.name_prefix}-${each.key}"
+  display_name = each.value.display_name
+  description  = each.value.description
+}
+
+resource "google_project_iam_member" "this" {
+  for_each = local.project_roles
+
+  project = var.project_id
+  role    = each.value.role
+  member  = google_service_account.this[each.value.sa].member
+}
