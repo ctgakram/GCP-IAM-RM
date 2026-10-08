@@ -73,11 +73,19 @@ async def receive_push(
     request: Request, processor: Annotated[EventProcessor, Depends(get_processor)]
 ) -> PushResponse:
     received_at = datetime.now(UTC)
+    envelope = None
     try:
         envelope = parse_envelope(await request.json())
         event = decode_event(envelope)
     except (InvalidPushMessage, ValueError) as exc:  # ValueError covers a non-JSON body
-        logger.warning("push message rejected", extra={"reason": str(exc)})
+        logger.warning(
+            "push message rejected",
+            extra={
+                "reason": str(exc),
+                "message_id": envelope.message.message_id if envelope else None,
+                "delivery_attempt": envelope.delivery_attempt if envelope else None,
+            },
+        )
         raise HTTPException(status_code=400, detail="invalid push message") from None
 
     context = {

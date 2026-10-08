@@ -10,6 +10,7 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "gcp: tests that require a real GCP lab project (skipped by default)",
+    "emulator: tests that need the Firestore/Pub/Sub emulators (skipped unless running)",
 ]
 
 [tool.coverage.run]
