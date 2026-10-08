@@ -61,9 +61,8 @@ class RuleMatchLogSink:
                 extra={
                     "event_id": result.event.event_id,
                     "rule_id": m.rule_id,
-                    "severity": a.severity.value
-                    if a
-                    else (m.severity.value if m.severity else None),
+                    "risk_severity": a.severity.value if a else None,
+                    "rule_severity": m.severity.value if m.severity else None,
                     "risk_score": a.risk_score if a else None,
                     "baseline_score": a.baseline_score if a else None,
                     "baseline_severity": a.baseline_severity.value if a else None,

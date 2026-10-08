@@ -21,6 +21,24 @@ _RESERVED_ATTRS = set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {
 _SECRET_MARKERS = ("secret", "token", "password", "private_key", "authorization", "credential")
 REDACTED = "[REDACTED]"
 
+# Keys the formatter owns, plus keys Cloud Logging interprets specially in JSON payloads.
+# An `extra` field with one of these names is renamed to "field_<name>" instead of
+# silently changing the log entry (e.g. a "severity" extra would change the LOG level).
+_PROTECTED_KEYS = {
+    "timestamp",
+    "severity",
+    "service",
+    "logger",
+    "message",
+    "error",
+    "time",
+    "timestampSeconds",
+    "timestampNanos",
+    "httpRequest",
+    "trace",
+    "spanId",
+}
+
 
 def _redact(key: str, value: Any) -> Any:
     if any(marker in key.lower() for marker in _SECRET_MARKERS):
@@ -44,8 +62,14 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
         for key, value in record.__dict__.items():
-            if key not in _RESERVED_ATTRS and not key.startswith("_"):
-                payload[key] = _redact(key, value)
+            if key in _RESERVED_ATTRS or key.startswith("_"):
+                continue
+            name = (
+                f"field_{key}"
+                if key in _PROTECTED_KEYS or key.startswith("logging.googleapis.com")
+                else key
+            )
+            payload[name] = _redact(key, value)
         if record.exc_info:
             payload["error"] = self.formatException(record.exc_info)
         return json.dumps(payload, default=str)
