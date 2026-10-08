@@ -22,6 +22,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# `powershell -File ... -Services a,b` passes "a,b" as one string; accept both forms.
+$Services = @($Services | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $tfDir = Join-Path $repoRoot "terraform/environments/lab"
 $imagesFile = Join-Path $tfDir "images.auto.tfvars.json"
