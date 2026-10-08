@@ -31,6 +31,10 @@ locals {
       display_name = "SecMon Eventarc trigger"
       description  = "Identity of the Eventarc triggers that deliver audit-log events to ingestion."
     }
+    push = {
+      display_name = "SecMon Pub/Sub push"
+      description  = "Identity in the OIDC token Pub/Sub attaches when pushing events to the analyzer."
+    }
   }
 
   project_roles = {

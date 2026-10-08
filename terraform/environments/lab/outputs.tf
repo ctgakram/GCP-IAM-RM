@@ -34,6 +34,15 @@ output "ingestion_url" {
   value       = one(module.ingestion_service[*].uri)
 }
 
+output "analyzer_url" {
+  description = "Internal-only, IAM-authenticated URL of the analyzer service."
+  value       = one(module.analyzer_service[*].uri)
+}
+
+output "pubsub_push_subscription" {
+  value = module.pubsub.push_subscription_name
+}
+
 output "eventarc_triggers" {
   value = one(module.eventarc[*].trigger_names)
 }

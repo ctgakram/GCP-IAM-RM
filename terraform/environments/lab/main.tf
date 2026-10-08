@@ -66,18 +66,33 @@ module "pubsub" {
   topic_name              = var.pubsub_topic_name
   dead_letter_topic_name  = "${var.pubsub_topic_name}-dead-letter"
   create_tap_subscription = true
+  project_number          = data.google_project.this.number
   labels                  = local.common_labels
   publisher_members = {
     ingestion = module.iam.members["ingestion"]
   }
 
+  # Phase 3: push to the analyzer once it is deployed.
+  create_push_subscription   = local.analyzer_image != null
+  push_endpoint              = local.analyzer_image != null ? "${module.analyzer_service[0].uri}/" : null
+  push_audience              = local.analyzer_image != null ? module.analyzer_service[0].uri : null
+  push_service_account_email = module.iam.emails["push"]
+  max_delivery_attempts      = var.pubsub_max_delivery_attempts
+
   depends_on = [module.apis]
+}
+
+data "google_project" "this" {
+  project_id = var.project_id
 }
 
 module "firestore" {
   source     = "../../modules/firestore"
   project_id = var.project_id
   location   = var.firestore_location != null ? var.firestore_location : var.region
+  ttl_fields = {
+    processed_events = "expire_at" # analyzer dedup markers (PROCESSED_EVENT_TTL_DAYS)
+  }
 
   depends_on = [module.apis]
 }
@@ -120,6 +135,7 @@ locals {
   # Images are written to images.auto.tfvars.json by scripts/deploy.*; a service is
   # only created once its image exists.
   ingestion_image = lookup(var.images, "ingestion", null)
+  analyzer_image  = lookup(var.images, "analyzer", null)
 
   service_env = {
     APP_ENV             = "lab"
@@ -127,6 +143,7 @@ locals {
     GCP_REGION          = var.region
     PUBSUB_TOPIC        = var.pubsub_topic_name
     BIGQUERY_DATASET    = var.dataset_name
+    FIRESTORE_DATABASE  = module.firestore.database_name
     LOG_LEVEL           = "INFO"
     REMEDIATION_ENABLED = tostring(var.feature_flags.remediation_enabled)
     DRY_RUN             = tostring(var.feature_flags.dry_run)
@@ -174,4 +191,24 @@ module "eventarc" {
 
   # The trigger identity must be able to invoke the service before events arrive.
   depends_on = [module.ingestion_service]
+}
+
+# ---------------------------------------------------------------------------
+# Phase 3: analyzer (Pub/Sub push subscriber)
+# ---------------------------------------------------------------------------
+
+module "analyzer_service" {
+  source = "../../modules/cloud-run"
+  count  = local.analyzer_image == null ? 0 : 1
+
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.analyzer
+  image                 = local.analyzer_image
+  service_account_email = module.iam.emails["analyzer"]
+  env                   = local.service_env
+  labels                = local.common_labels
+  invoker_members = {
+    push = module.iam.members["push"]
+  }
 }

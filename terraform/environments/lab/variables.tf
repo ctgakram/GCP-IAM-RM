@@ -66,6 +66,12 @@ variable "pubsub_topic_name" {
   default     = "security-events"
 }
 
+variable "pubsub_max_delivery_attempts" {
+  description = "Delivery attempts to the analyzer before a message is dead-lettered (5-100)."
+  type        = number
+  default     = 5
+}
+
 variable "firestore_location" {
   description = "Firestore location ID. null = use var.region."
   type        = string

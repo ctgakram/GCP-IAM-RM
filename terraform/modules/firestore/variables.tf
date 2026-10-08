@@ -8,6 +8,12 @@ variable "location" {
   type        = string
 }
 
+variable "ttl_fields" {
+  description = "TTL policies: collection => timestamp field after which documents are deleted."
+  type        = map(string)
+  default     = {}
+}
+
 variable "database_name" {
   description = "Firestore database ID."
   type        = string

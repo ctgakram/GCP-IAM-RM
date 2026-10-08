@@ -19,6 +19,51 @@ variable "publisher_members" {
   default     = {}
 }
 
+variable "project_number" {
+  description = "Project number (identifies the Pub/Sub service agent used for dead lettering)."
+  type        = string
+}
+
+variable "create_push_subscription" {
+  description = "Create the analyzer push subscription (must be known at plan time, unlike the URL)."
+  type        = bool
+  default     = false
+}
+
+variable "push_endpoint" {
+  description = "Analyzer URL for the push subscription (required when create_push_subscription)."
+  type        = string
+  default     = null
+}
+
+variable "push_audience" {
+  description = "OIDC token audience (the analyzer's Cloud Run URL)."
+  type        = string
+  default     = null
+}
+
+variable "push_service_account_email" {
+  description = "Identity Pub/Sub puts in the OIDC token; needs run.invoker on the analyzer."
+  type        = string
+  default     = null
+}
+
+variable "retry_minimum_backoff" {
+  type    = string
+  default = "10s"
+}
+
+variable "retry_maximum_backoff" {
+  type    = string
+  default = "300s"
+}
+
+variable "max_delivery_attempts" {
+  description = "Delivery attempts before dead-lettering (Pub/Sub allows 5-100)."
+  type        = number
+  default     = 5
+}
+
 variable "create_tap_subscription" {
   description = "Create '<topic>-tap', a pull subscription for verifying/measuring the pipeline."
   type        = bool

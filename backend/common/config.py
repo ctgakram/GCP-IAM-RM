@@ -52,6 +52,11 @@ class Settings(BaseSettings):
 
     service_account_key_max_age_days: int = Field(default=90, ge=1)
 
+    # Analyzer deduplication: how long a claim blocks redeliveries before it is
+    # considered abandoned, and how long processed-event markers are kept.
+    dedup_lease_seconds: int = Field(default=120, ge=10)
+    processed_event_ttl_days: int = Field(default=30, ge=1)
+
     cors_allowed_origins: str = "http://localhost:3000"
 
     @model_validator(mode="after")
