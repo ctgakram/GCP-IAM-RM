@@ -1,0 +1,107 @@
+# Context-aware risk model (brief sections 4-5). Research model, NOT a validated standard:
+# the weights and scales below are the initial experimental values and are evaluated
+# (including sensitivity analysis) in Phase 12. Change them here; bump model_version.
+#
+#   RiskScore = Σ weight_i × component_i        (every component on 0-100, weights sum to 1)
+
+model_version: ctx-1.0
+
+weights:
+  privilege_severity: 0.30
+  exposure_severity: 0.20
+  asset_sensitivity: 0.20
+  scope_severity: 0.15
+  identity_risk: 0.10
+  contextual_factor: 0.05
+
+# Baseline model: the rule's static severity (framework_mappings.yaml) as a fixed score.
+# Values sit inside the default severity bands (LOW <25, MEDIUM <50, HIGH <75, CRITICAL).
+baseline_scores:
+  LOW: 15
+  MEDIUM: 40
+  HIGH: 65
+  CRITICAL: 90
+
+# 1. Privilege severity: how powerful is the access involved?
+privilege:
+  roles:
+    roles/owner: 100
+    roles/resourcemanager.projectIamAdmin: 95
+    roles/iam.securityAdmin: 95
+    roles/iam.serviceAccountTokenCreator: 90
+    roles/editor: 85
+    roles/iam.serviceAccountKeyAdmin: 85
+    roles/iam.serviceAccountUser: 80
+    roles/iam.workloadIdentityUser: 80
+    roles/storage.admin: 75
+    roles/storage.objectAdmin: 60
+    roles/storage.objectCreator: 45
+    roles/storage.objectViewer: 35
+    roles/storage.legacyBucketReader: 25
+    roles/viewer: 20
+  admin_suffix_score: 75     # any other *.admin / *Admin role
+  privileged_list_score: 80  # any other role in security_rules.yaml roles.privileged
+  default_role_score: 40
+  rule_defaults:             # rules not about a role grant
+    SA-001: 60               # an old key can act as its service account
+    SA-002: 60
+    NET-001: 70              # network-level reach to services
+
+# 2. Exposure severity: how broadly reachable does the resource become?
+exposure:
+  allUsers: 100
+  allAuthenticatedUsers: 90
+  external: 70
+  internal_domain: 50
+  internal: 20
+  convenience: 10            # projectOwner:/projectEditor:/projectViewer: bucket members
+  new_key: 60                # SA-002: a new long-lived credential that can leak
+  old_key_base: 60           # SA-001: plus up to old_key_max_bonus, growing with age past the limit
+  old_key_max_bonus: 40
+  network_all_ports: 100     # NET-001
+  network_forbidden_port: 90
+
+# 3. Asset sensitivity: sensitivity level × environment factor (floored for sensitive data).
+asset:
+  sensitivity:
+    critical: 100
+    high: 80
+    medium: 50
+    low: 20
+    unknown: 50
+  environment_factor:
+    production: 1.0
+    staging: 0.8
+    lab: 0.6
+    development: 0.5
+    unknown: 0.9
+  sensitive_data_floor: 90   # data_classification in sensitive_data_classifications
+
+# 4. Scope severity: how much does the grant/setting cover?
+scope:
+  organization: 100
+  folder: 90
+  project: 80
+  service_account: 50
+  gcs_bucket: 40
+  firewall_all_instances: 90 # NET-001 rule without target tags/accounts
+  firewall_targeted: 60
+  unknown: 50
+
+# 5. Identity risk: how risky is the identity type that receives the access?
+identity:
+  public: 100                # allUsers / allAuthenticatedUsers / the internet (NET-001)
+  external_user: 85
+  external_service_account: 80
+  external_group: 75
+  internal_service_account: 50  # non-human, can hold keys
+  internal_group: 40
+  internal_user: 30
+  convenience: 10
+  unknown: 60
+
+# 6. Contextual factor: additional reliable signals about the change.
+contextual:
+  base: 20
+  external_actor: 40         # the change was made by an identity outside the internal list
+  compound: 40               # the same principal tripped another rule in the same event

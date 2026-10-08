@@ -19,6 +19,13 @@ label_keys:
   data_classification: data_classification
 
 rules:
+  # The first matching rule wins, so specific rules come before generic ones.
+
+  # Explicit development assets (synthetic experiments only).
+  - name_patterns: ["*-dev-*", "*-dev"]
+    environment: development
+    sensitivity: low
+
   # The project itself: project-wide IAM affects everything in it.
   - resource_types: [project]
     sensitivity: high
@@ -38,11 +45,6 @@ rules:
   # Test/sandbox buckets used for experiments.
   - resource_types: [gcs_bucket]
     name_patterns: ["*-test", "*-test-*", "*-public-test"]
-    sensitivity: low
-
-  # Explicit development assets (synthetic experiments only).
-  - name_patterns: ["*-dev-*", "*-dev"]
-    environment: development
     sensitivity: low
 
   # Identities that can act on the whole project.

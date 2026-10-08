@@ -1,0 +1,15 @@
+scenario,rule_id,baseline_score,baseline_severity,context_score,context_severity,privilege_severity,exposure_severity,asset_sensitivity,scope_severity,identity_risk,contextual_factor
+broad_role_scope,IAM-003,40.0,MEDIUM,77.0,CRITICAL,75.0,70.0,80.0,80.0,75.0,100.0
+broad_role_scope,IAM-004,65.0,HIGH,77.0,CRITICAL,75.0,70.0,80.0,80.0,75.0,100.0
+editor_grant,IAM-002,65.0,HIGH,65.5,HIGH,85.0,20.0,80.0,80.0,50.0,60.0
+external_principal,IAM-002,65.0,HIGH,81.0,CRITICAL,85.0,70.0,80.0,80.0,85.0,100.0
+external_principal,IAM-004,65.0,HIGH,81.0,CRITICAL,85.0,70.0,80.0,80.0,85.0,100.0
+old_service_account_key,SA-001,40.0,MEDIUM,64.2,HIGH,60.0,73.3,80.0,50.0,50.0,60.0
+owner_grant,IAM-001,65.0,HIGH,85.5,CRITICAL,100.0,70.0,80.0,80.0,85.0,100.0
+owner_grant,IAM-004,65.0,HIGH,85.5,CRITICAL,100.0,70.0,80.0,80.0,85.0,100.0
+public_bucket,STORAGE-001,65.0,HIGH,53.5,HIGH,35.0,100.0,20.0,40.0,100.0,60.0
+public_ssh_firewall,NET-001,65.0,HIGH,81.5,CRITICAL,70.0,90.0,80.0,90.0,100.0,60.0
+sensitive_resource_exposure,STORAGE-001,65.0,HIGH,69.5,HIGH,35.0,90.0,100.0,40.0,100.0,100.0
+sensitive_resource_exposure,STORAGE-002,90.0,CRITICAL,69.5,HIGH,35.0,90.0,100.0,40.0,100.0,100.0
+service_account_admin,IAM-005,65.0,HIGH,67.0,HIGH,90.0,20.0,80.0,80.0,50.0,60.0
+unexpected_key_creation,SA-002,40.0,MEDIUM,61.5,HIGH,60.0,60.0,80.0,50.0,50.0,60.0

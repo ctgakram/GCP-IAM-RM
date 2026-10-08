@@ -1,5 +1,6 @@
 """Destinations for processed events (the historical event store, brief sections 9 and 20)."""
 
+import json
 import logging
 
 from analyzer.processor import ProcessedEvent
@@ -51,13 +52,22 @@ class RuleMatchLogSink:
     """One structured log line per rule match (findings are persisted from Phase 6)."""
 
     def write(self, result: ProcessedEvent) -> None:
+        assessments = {id(s.match): s for s in result.scored}
         for m in result.matches:
+            scored = assessments.get(id(m))
+            a = scored.assessment if scored else None
             logger.info(
                 "rule matched",
                 extra={
                     "event_id": result.event.event_id,
                     "rule_id": m.rule_id,
-                    "severity": m.severity.value if m.severity else None,
+                    "severity": a.severity.value
+                    if a
+                    else (m.severity.value if m.severity else None),
+                    "risk_score": a.risk_score if a else None,
+                    "baseline_score": a.baseline_score if a else None,
+                    "baseline_severity": a.baseline_severity.value if a else None,
+                    "finding_id": scored.finding_id if scored else None,
                     "resource": m.resource,
                     "principal": m.principal,
                     "match_key": m.match_key,
@@ -66,6 +76,58 @@ class RuleMatchLogSink:
                     "sensitivity": result.context.sensitivity if result.context else None,
                 },
             )
+
+
+def risk_rows(result: ProcessedEvent) -> list[dict]:
+    """Two rows per scored match (baseline and context-aware) for BigQuery `risk_history`."""
+    rows = []
+    synthetic = result.event.source.value == "SYNTHETIC"
+    for s in result.scored:
+        a = s.assessment
+        common = {
+            "finding_id": s.finding_id,
+            "rule_id": s.match.rule_id,
+            "model_version": a.model_version,
+            "synthetic": synthetic,
+            "scored_at": result.processed_at.isoformat(),
+        }
+        rows.append(
+            {
+                **common,
+                "scoring_model": "baseline",
+                "risk_score": a.baseline_score,
+                "severity": a.baseline_severity.value,
+            }
+        )
+        rows.append(
+            {
+                **common,
+                "scoring_model": "context_aware",
+                "risk_score": a.risk_score,
+                "severity": a.severity.value,
+                **{name: c.value for name, c in a.components.items()},
+                # JSON columns take a JSON-encoded string in streaming inserts
+                "weights": json.dumps({name: c.weight for name, c in a.components.items()}),
+            }
+        )
+    return rows
+
+
+class BigQueryRiskSink:
+    def __init__(self, project_id: str, dataset: str, table: str = "risk_history") -> None:
+        from google.cloud import bigquery
+
+        self._client = bigquery.Client(project=project_id)
+        self._table = f"{project_id}.{dataset}.{table}"
+
+    def write(self, result: ProcessedEvent) -> None:
+        rows = risk_rows(result)
+        if not rows:
+            return
+        row_ids = [f"{result.event.event_id}|{r['finding_id']}|{r['scoring_model']}" for r in rows]
+        errors = self._client.insert_rows_json(self._table, rows, row_ids=row_ids)
+        if errors:
+            raise RuntimeError(f"BigQuery risk_history insert failed: {errors}")
 
 
 class InMemoryEventSink:

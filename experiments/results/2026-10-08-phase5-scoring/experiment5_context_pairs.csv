@@ -1,0 +1,5 @@
+case_dev,case_prod,rule_id,baseline_dev,baseline_prod,context_dev,context_prod,difference
+public bucket / dev,public bucket / prod customer data,STORAGE-001,65.0,65.0,51.5,71.5,20.0
+Editor to internal SA / dev project,Editor to internal SA / prod project,IAM-002,65.0,65.0,51.5,65.5,14.0
+Owner to external user / dev project,Owner to external user / prod project,IAM-001,65.0,65.0,71.5,85.5,14.0
+SSH open to internet / dev firewall,SSH open to internet / prod firewall,NET-001,65.0,65.0,67.5,81.5,14.0

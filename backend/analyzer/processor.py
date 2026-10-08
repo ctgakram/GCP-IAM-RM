@@ -1,11 +1,11 @@
 """The analyzer's processing pipeline (brief section 14).
 
-    Receive event -> Deduplicate -> Enrich context -> Run rules -> [Score risk ->
-    Persist finding -> Alert -> Remediation policy] -> Record as processed
+    Receive event -> Deduplicate -> Enrich context -> Run rules -> Score risk ->
+    [Persist finding -> Alert -> Remediation policy] -> Record as processed
 
-Phases 3-4 implement receive, deduplicate, context, rules and the historical event
-store. The bracketed steps are added in later phases, inside the same claim, so they
-inherit its idempotency and failure handling.
+Phases 3-5 implement everything up to risk scoring plus the historical stores. The
+bracketed steps are added in later phases, inside the same claim, so they inherit its
+idempotency and failure handling.
 """
 
 import logging
@@ -17,6 +17,7 @@ from typing import Protocol
 from analyzer.dedup import ClaimResult, ProcessedEventStore
 from models.context import ResourceContext
 from models.events import NormalizedSecurityEvent
+from risk.engine import ScoredMatch
 from rules.base import RuleMatch
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,13 @@ class ProcessedEvent:
     processed_at: datetime
     context: ResourceContext | None = None
     matches: list[RuleMatch] = field(default_factory=list)
+    scored: list[ScoredMatch] = field(default_factory=list)
+
+
+class Scorer(Protocol):
+    def score_all(
+        self, matches: list[RuleMatch], event: NormalizedSecurityEvent, context: ResourceContext
+    ) -> list[ScoredMatch]: ...
 
 
 class EventSink(Protocol):
@@ -63,12 +71,14 @@ class EventProcessor:
         sinks: Sequence[EventSink],
         enricher: Enricher | None = None,
         rules: Evaluator | None = None,
+        scorer: Scorer | None = None,
         clock: Clock = lambda: datetime.now(UTC),
     ) -> None:
         self._store = store
         self._sinks = list(sinks)
         self._enricher = enricher
         self._rules = rules
+        self._scorer = scorer
         self._clock = clock
 
     def process(self, event: NormalizedSecurityEvent) -> ProcessingOutcome:
@@ -79,7 +89,8 @@ class EventProcessor:
         try:
             context = self._enricher.enrich(event) if self._enricher else None
             matches = self._rules.evaluate(event, context) if self._rules and context else []
-            result = ProcessedEvent(event, self._clock(), context, matches)
+            scored = self._scorer.score_all(matches, event, context) if self._scorer else []
+            result = ProcessedEvent(event, self._clock(), context, matches, scored)
             for sink in self._sinks:
                 sink.write(result)
         except Exception:

@@ -27,12 +27,20 @@ from analyzer.dedup import (
 )
 from analyzer.processor import EventProcessor
 from analyzer.push import InvalidPushMessage, decode_event, parse_envelope
-from analyzer.sinks import BigQueryEventSink, LogOnlyEventSink, RuleMatchLogSink
+from analyzer.sinks import (
+    BigQueryEventSink,
+    BigQueryRiskSink,
+    LogOnlyEventSink,
+    RuleMatchLogSink,
+)
 from common.app import create_service_app
 from common.config import Settings, get_settings
+from risk.config import load_risk_model
+from risk.engine import RiskEngine
 from rules.config import load_platform_config
 from rules.engine import build_rule_engine
 from services.context import AssetClassifier, ContextEnricher, StorageBucketLookup
+from services.identity import IdentityClassifier
 
 logger = logging.getLogger("analyzer")
 
@@ -43,10 +51,20 @@ app = create_service_app(
 )
 
 
+class ScoredRule(BaseModel):
+    rule_id: str
+    finding_id: str
+    risk_score: float
+    severity: str
+    baseline_score: float
+    baseline_severity: str
+
+
 class PushResponse(BaseModel):
     status: Literal["processed", "duplicate"]
     event_id: str
     matched_rules: list[str] = []
+    scores: list[ScoredRule] = []
 
 
 def build_processor(settings: Settings) -> EventProcessor:
@@ -67,13 +85,25 @@ def build_processor(settings: Settings) -> EventProcessor:
         StorageBucketLookup(settings.gcp_project_id) if lab else None,
     )
     rules = build_rule_engine(settings, config)
+    scorer = build_risk_engine(settings)
 
     sinks = [RuleMatchLogSink()]
     if lab:
         sinks.append(BigQueryEventSink(settings.gcp_project_id, settings.bigquery_dataset))
+        sinks.append(BigQueryRiskSink(settings.gcp_project_id, settings.bigquery_dataset))
     else:
         sinks.append(LogOnlyEventSink())
-    return EventProcessor(store, sinks, enricher=enricher, rules=rules)
+    return EventProcessor(store, sinks, enricher=enricher, rules=rules, scorer=scorer)
+
+
+def build_risk_engine(settings: Settings) -> RiskEngine:
+    config = load_platform_config(settings.config_dir)
+    identities = IdentityClassifier(
+        config.identities, settings.gcp_project_id, settings.gcp_project_number
+    )
+    return RiskEngine(
+        load_risk_model(settings.config_dir), config.rules, identities, settings.severity_thresholds
+    )
 
 
 @lru_cache
@@ -135,7 +165,20 @@ async def receive_push(
             "end_to_end_latency_ms": _ms(event.event_time, outcome.processed_at),
         },
     )
-    return PushResponse(status="processed", event_id=event.event_id, matched_rules=matched)
+    scores = [
+        ScoredRule(
+            rule_id=s.match.rule_id,
+            finding_id=s.finding_id,
+            risk_score=s.assessment.risk_score,
+            severity=s.assessment.severity.value,
+            baseline_score=s.assessment.baseline_score,
+            baseline_severity=s.assessment.baseline_severity.value,
+        )
+        for s in outcome.result.scored
+    ]
+    return PushResponse(
+        status="processed", event_id=event.event_id, matched_rules=matched, scores=scores
+    )
 
 
 def _ms(start: datetime | None, end: datetime | None) -> float | None:
