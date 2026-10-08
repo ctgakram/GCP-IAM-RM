@@ -3,9 +3,9 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 4 complete. 10 security rules detect IAM, service-account key, storage
-> and firewall misconfigurations from real audit-log events and from Cloud Asset Inventory
-> state scans.** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 5 complete. Every detected misconfiguration gets a baseline (static) and a
+> context-aware 0–100 risk score with a per-component explanation; both are stored in
+> BigQuery for comparison.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview
@@ -169,6 +169,7 @@ git-ignored.
 - [Development checklist](docs/development-checklist.md)
 - [Decision log](docs/decisions.md)
 - [Security rules and framework mappings](docs/security-rules.md)
+- [Risk model](docs/risk-model.md)
 - [Deployment](docs/deployment.md)
 - [IAM](docs/iam.md)
 

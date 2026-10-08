@@ -9,6 +9,7 @@
 | `generate_test_events.py` | Synthetic events for 7 scenarios; print, write JSONL, or publish (`--duplicate`, `--invalid`) | Phase 3 ✔ |
 | `run_integration_tests.ps1` | Start emulators, run integration tests, stop emulators | Phase 3 ✔ |
 | `scan_current_state.py` | Cloud Asset Inventory snapshot → `ASSET_INVENTORY` events (`--evaluate` locally, `--publish` to the pipeline) | Phase 4 ✔ |
+| `compare_scoring.py` | Baseline vs context-aware scores, Experiment 5/6 inputs, weight sensitivity analysis (local, no GCP) | Phase 5 ✔ |
 | `evaluate_detection.py` | Detection quality (TP/FP/FN, precision, recall) of labelled synthetic runs, from BigQuery | Phase 4 ✔ |
 | `seed_demo_data.py` | Demo findings (3 critical / 5 high / 8 medium / 5 low), marked synthetic | Phase 7 |
 | `run_experiments.py` | Run experiment scenarios and write results to `experiments/results/` | Phase 12 |

@@ -53,9 +53,13 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Narrow `roles/iam.securityReviewer` (when the scan runs as the analyzer)
 
 ## Phase 5: Risk scoring
-- [ ] Baseline and context-aware models, weights in config
-- [ ] Score explanation ("primary contributors")
-- [ ] `docs/risk-model.md` with worked examples
+- [x] Baseline (static severity) and context-aware model `ctx-1.0`; weights and scales in `risk_model.yaml` (validated)
+- [x] Explanation per component (value, weight, contribution, reason) and top-3 contributors
+- [x] `docs/risk-model.md`: formula, scales, worked example (85.5, unit-tested), properties and limitations
+- [x] Experiment 5/6 inputs (`synthetic/experiments.py`), `compare_scoring.py` with weight sensitivity analysis (results: `experiments/results/2026-10-08-phase5-scoring/`)
+- [x] Deployed: every finding scored; BigQuery `risk_history` gets baseline + context rows (verified 14 + 14); cloud scores identical to local model
+- [x] Fixed: log `severity` field collision with Cloud Logging (findings were logged as CRITICAL log entries)
+- [ ] Decide on the STORAGE-002 under-rating (read exposure of sensitive data) → evaluate refinements in Phase 12
 
 ## Phase 6: Persistence
 - [ ] Firestore repositories, finding lifecycle
