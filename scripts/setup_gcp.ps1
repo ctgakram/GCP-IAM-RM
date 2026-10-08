@@ -77,7 +77,8 @@ terraform -chdir="$tfDir" init -input=false
 Assert-LastExit "terraform init"
 
 Write-Host "==> terraform plan (nothing is changed yet)"
-terraform -chdir="$tfDir" plan -input=false -out=lab.tfplan
+# Quoted: Windows PowerShell 5.1 would otherwise split -out=lab.tfplan at the dot.
+terraform -chdir="$tfDir" plan -input=false "-out=lab.tfplan"
 Assert-LastExit "terraform plan"
 
 Write-Host ""
