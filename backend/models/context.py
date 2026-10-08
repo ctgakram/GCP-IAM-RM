@@ -15,6 +15,8 @@ Sensitivity = Literal["critical", "high", "medium", "low", "unknown"]
 
 class ResourceContext(BaseModel):
     resource_name: str
+    resource_kind: str = "unknown"  # gcs_bucket, project, service_account, gce_firewall_rule...
+    short_name: str = ""
     environment: Environment = "unknown"
     sensitivity: Sensitivity = "unknown"
     data_classification: str | None = None
@@ -22,3 +24,8 @@ class ResourceContext(BaseModel):
 
     # Effective-exposure controls (e.g. bucket public access prevention). None = not known.
     public_access_prevention_enforced: bool | None = None
+    # Public principals currently bound on the resource (live lookup), for state-based checks.
+    current_public_members: list[str] = Field(default_factory=list)
+
+    # Where each value came from (defaults, classification_rule[i], label:x, live:storage).
+    sources: list[str] = Field(default_factory=list)

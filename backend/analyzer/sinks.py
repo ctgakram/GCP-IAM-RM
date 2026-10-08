@@ -1,20 +1,15 @@
 """Destinations for processed events (the historical event store, brief sections 9 and 20)."""
 
 import logging
-from datetime import datetime
-from typing import Protocol
 
-from models.events import NormalizedSecurityEvent
+from analyzer.processor import ProcessedEvent
 
 logger = logging.getLogger(__name__)
 
 
-class EventSink(Protocol):
-    def write(self, event: NormalizedSecurityEvent, processed_at: datetime) -> None: ...
-
-
-def event_row(event: NormalizedSecurityEvent, processed_at: datetime) -> dict:
+def event_row(result: ProcessedEvent) -> dict:
     """Row for the BigQuery `events` table (schema: terraform/modules/bigquery/schemas)."""
+    event = result.event
     return {
         "event_id": event.event_id,
         "source": event.source.value,
@@ -29,7 +24,8 @@ def event_row(event: NormalizedSecurityEvent, processed_at: datetime) -> dict:
         "resource_type": event.resource_type,
         "change_type": event.change_type.value,
         "raw_event_reference": event.raw_event_reference,
-        "processed_at": processed_at.isoformat(),
+        "processed_at": result.processed_at.isoformat(),
+        "matched_rules": sorted({m.rule_id for m in result.matches}),
     }
 
 
@@ -43,24 +39,47 @@ class BigQueryEventSink:
         self._client = bigquery.Client(project=project_id)
         self._table = f"{project_id}.{dataset}.{table}"
 
-    def write(self, event: NormalizedSecurityEvent, processed_at: datetime) -> None:
+    def write(self, result: ProcessedEvent) -> None:
         errors = self._client.insert_rows_json(
-            self._table, [event_row(event, processed_at)], row_ids=[event.event_id]
+            self._table, [event_row(result)], row_ids=[result.event.event_id]
         )
         if errors:
             raise RuntimeError(f"BigQuery insert failed: {errors}")
 
 
+class RuleMatchLogSink:
+    """One structured log line per rule match (findings are persisted from Phase 6)."""
+
+    def write(self, result: ProcessedEvent) -> None:
+        for m in result.matches:
+            logger.info(
+                "rule matched",
+                extra={
+                    "event_id": result.event.event_id,
+                    "rule_id": m.rule_id,
+                    "severity": m.severity.value if m.severity else None,
+                    "resource": m.resource,
+                    "principal": m.principal,
+                    "match_key": m.match_key,
+                    "source": result.event.source.value,
+                    "environment": result.context.environment if result.context else None,
+                    "sensitivity": result.context.sensitivity if result.context else None,
+                },
+            )
+
+
 class InMemoryEventSink:
     def __init__(self) -> None:
         self.rows: list[dict] = []
+        self.results: list[ProcessedEvent] = []
 
-    def write(self, event: NormalizedSecurityEvent, processed_at: datetime) -> None:
-        self.rows.append(event_row(event, processed_at))
+    def write(self, result: ProcessedEvent) -> None:
+        self.rows.append(event_row(result))
+        self.results.append(result)
 
 
 class LogOnlyEventSink:
     """Local development without BigQuery."""
 
-    def write(self, event: NormalizedSecurityEvent, processed_at: datetime) -> None:
-        logger.info("event not stored (log-only mode)", extra={"event_id": event.event_id})
+    def write(self, result: ProcessedEvent) -> None:
+        logger.info("event not stored (log-only mode)", extra={"event_id": result.event.event_id})

@@ -1,0 +1,21 @@
+# Which principals count as internal (brief IAM-004). Everything else is external.
+#
+# Decision by the project team (2026-10-08): only the listed people are internal.
+# Note: the lab project's owner account (akramul.net@gmail.com) is NOT on this list,
+# so it is classified as external. Add it here if that is not intended.
+
+internal_emails:
+  - akram.haider@brac.net
+  - eshkul.next@gmail.com
+
+# Google Workspace / Cloud Identity domains whose users and groups are internal.
+internal_domains: []
+
+# Service accounts that belong to the monitored project, plus Google-managed service
+# agents acting for it, are internal. {project_id} and {project_number} are substituted.
+internal_service_account_patterns:
+  - "*@{project_id}.iam.gserviceaccount.com"
+  - "{project_number}-compute@developer.gserviceaccount.com"
+  - "{project_number}@cloudbuild.gserviceaccount.com"
+  - "{project_number}@cloudservices.gserviceaccount.com"
+  - "service-{project_number}@*.iam.gserviceaccount.com"

@@ -1,0 +1,131 @@
+# Security-control mapping layer (brief section 8).
+#
+# Wording: rules are "mapped to" / "aligned with" these controls. They don't prove
+# compliance.
+#
+# Sources (retrieved 2026-10-08):
+#   [SCC]  Google Cloud, "Security Health Analytics findings" (Security Command Center docs),
+#          https://docs.cloud.google.com/security-command-center/docs/concepts-vulnerabilities-findings
+#          CIS control IDs are copied from the mapping Google publishes for the listed SCC
+#          detector. Where Google lists no CIS control for a detector, none is claimed.
+#   [CSF]  NIST CSWP 29, "The NIST Cybersecurity Framework (CSF) 2.0", 26 Feb 2024.
+#          Subcategory IDs and text verified against the PDF.
+#   [SP]   NIST SP 800-53 control IDs as listed by Google for the SCC detector (R4 or R5).
+
+frameworks:
+  cis:
+    framework: CIS Google Cloud Platform Foundation Benchmark
+    framework_version: "3.0"
+  csf:
+    framework: NIST Cybersecurity Framework
+    framework_version: "2.0"
+  sp80053:
+    framework: NIST SP 800-53
+    framework_version: "Rev. 5"
+  sp80053r4:
+    framework: NIST SP 800-53
+    framework_version: "Rev. 4"
+
+csf_titles:
+  PR.AA-01: Identities and credentials for authorized users, services, and hardware are managed by the organization
+  PR.AA-05: Access permissions, entitlements, and authorizations are defined in a policy, managed, enforced, and reviewed, and incorporate the principles of least privilege and separation of duties
+  PR.DS-01: The confidentiality, integrity, and availability of data-at-rest are protected
+  PR.IR-01: Networks and environments are protected from unauthorized logical access and usage
+  DE.CM-01: Networks and network services are monitored to find potentially adverse events
+
+rules:
+  IAM-001:
+    name: Owner role granted
+    severity: HIGH
+    scc_detector: PRIMITIVE_ROLES_USED
+    mappings:
+      - {framework: sp80053r4, control_id: AC-6, control_title: Least Privilege}
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Remove the Owner binding and grant narrowly scoped predefined roles instead.
+
+  IAM-002:
+    name: Editor role granted
+    severity: HIGH
+    scc_detector: PRIMITIVE_ROLES_USED
+    mappings:
+      - {framework: sp80053r4, control_id: AC-6, control_title: Least Privilege}
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Replace the Editor binding with the specific predefined roles the principal needs.
+
+  IAM-003:
+    name: Broad role granted at project scope
+    severity: MEDIUM
+    mappings:
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Grant the role on the specific resource (bucket, dataset, topic) instead of the whole project.
+
+  IAM-004:
+    name: External principal received privileged access
+    severity: HIGH
+    scc_detector: NON_ORG_IAM_MEMBER
+    mappings:
+      - {framework: cis, control_id: "1.1", control_title: Ensure that corporate login credentials are used}
+      - {framework: sp80053r4, control_id: AC-3, control_title: Access Enforcement}
+      - {framework: csf, control_id: PR.AA-01}
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Remove the external principal's binding, or add the identity to the internal list if it is a team member.
+
+  IAM-005:
+    name: Service account received excessive permissions
+    severity: HIGH
+    scc_detector: ADMIN_SERVICE_ACCOUNT
+    mappings:
+      - {framework: cis, control_id: "1.5", control_title: Ensure that service account has no admin privileges}
+      - {framework: sp80053, control_id: AC-6, control_title: Least Privilege}
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Replace the admin role with the minimal roles the workload needs, scoped to specific resources.
+
+  SA-001:
+    name: Service account key older than the allowed age
+    severity: MEDIUM
+    scc_detector: SERVICE_ACCOUNT_KEY_NOT_ROTATED
+    mappings:
+      - {framework: cis, control_id: "1.7", control_title: Ensure user-managed/external keys for service accounts are rotated every 90 days or fewer}
+      - {framework: csf, control_id: PR.AA-01}
+    remediation_guidance: Rotate the key (create a new one, update consumers, delete the old one), or switch to keyless authentication.
+
+  SA-002:
+    name: Unexpected service account key created
+    severity: MEDIUM
+    scc_detector: USER_MANAGED_SERVICE_ACCOUNT_KEY
+    mappings:
+      - {framework: cis, control_id: "1.4", control_title: Ensure that there are only GCP-managed service account keys for each service account}
+      - {framework: csf, control_id: PR.AA-01}
+    remediation_guidance: Delete the key unless it is approved; prefer workload identity or impersonation over keys.
+
+  STORAGE-001:
+    name: Bucket publicly accessible
+    severity: HIGH
+    scc_detector: PUBLIC_BUCKET_ACL
+    mappings:
+      - {framework: cis, control_id: "5.1", control_title: Ensure that Cloud Storage bucket is not anonymously or publicly accessible}
+      - {framework: sp80053, control_id: AC-3, control_title: Access Enforcement}
+      - {framework: csf, control_id: PR.DS-01}
+    remediation_guidance: Remove allUsers/allAuthenticatedUsers bindings and enforce public access prevention on the bucket.
+
+  STORAGE-002:
+    name: Sensitive bucket exposed publicly or externally
+    severity: CRITICAL
+    scc_detector: PUBLIC_BUCKET_ACL
+    mappings:
+      - {framework: cis, control_id: "5.1", control_title: Ensure that Cloud Storage bucket is not anonymously or publicly accessible}
+      - {framework: sp80053, control_id: AC-3, control_title: Access Enforcement}
+      - {framework: csf, control_id: PR.DS-01}
+      - {framework: csf, control_id: PR.AA-05}
+    remediation_guidance: Remove the public/external binding immediately, enforce public access prevention, and review access logs.
+
+  NET-001:
+    name: Internet-exposed service port
+    severity: HIGH
+    scc_detector: OPEN_SSH_PORT / OPEN_RDP_PORT / DEFAULT_NETWORK
+    mappings:
+      - {framework: cis, control_id: "3.6", control_title: Ensure that SSH access is restricted from the internet}
+      - {framework: cis, control_id: "3.7", control_title: Ensure that RDP access is restricted from the internet}
+      - {framework: sp80053, control_id: SC-7, control_title: Boundary Protection}
+      - {framework: csf, control_id: PR.IR-01}
+    remediation_guidance: Restrict the firewall rule's source ranges (e.g. IAP range 35.235.240.0/20 or a VPN range) or delete it.

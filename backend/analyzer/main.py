@@ -27,9 +27,12 @@ from analyzer.dedup import (
 )
 from analyzer.processor import EventProcessor
 from analyzer.push import InvalidPushMessage, decode_event, parse_envelope
-from analyzer.sinks import BigQueryEventSink, LogOnlyEventSink
+from analyzer.sinks import BigQueryEventSink, LogOnlyEventSink, RuleMatchLogSink
 from common.app import create_service_app
 from common.config import Settings, get_settings
+from rules.config import load_platform_config
+from rules.engine import build_rule_engine
+from services.context import AssetClassifier, ContextEnricher, StorageBucketLookup
 
 logger = logging.getLogger("analyzer")
 
@@ -43,6 +46,7 @@ app = create_service_app(
 class PushResponse(BaseModel):
     status: Literal["processed", "duplicate"]
     event_id: str
+    matched_rules: list[str] = []
 
 
 def build_processor(settings: Settings) -> EventProcessor:
@@ -56,11 +60,20 @@ def build_processor(settings: Settings) -> EventProcessor:
     else:
         store = InMemoryProcessedEventStore(settings.dedup_lease_seconds)
 
-    if settings.app_env == "lab":
-        sinks = [BigQueryEventSink(settings.gcp_project_id, settings.bigquery_dataset)]
+    config = load_platform_config(settings.config_dir)
+    lab = settings.app_env == "lab"
+    enricher = ContextEnricher(
+        AssetClassifier(config.assets),
+        StorageBucketLookup(settings.gcp_project_id) if lab else None,
+    )
+    rules = build_rule_engine(settings, config)
+
+    sinks = [RuleMatchLogSink()]
+    if lab:
+        sinks.append(BigQueryEventSink(settings.gcp_project_id, settings.bigquery_dataset))
     else:
-        sinks = [LogOnlyEventSink()]
-    return EventProcessor(store, sinks)
+        sinks.append(LogOnlyEventSink())
+    return EventProcessor(store, sinks, enricher=enricher, rules=rules)
 
 
 @lru_cache
@@ -111,16 +124,18 @@ async def receive_push(
         return PushResponse(status="duplicate", event_id=event.event_id)
 
     publish_time = envelope.message.publish_time
+    matched = sorted({m.rule_id for m in outcome.result.matches})
     logger.info(
         "event processed",
         extra={
             **context,
+            "matched_rules": matched,
             "ingestion_latency_ms": round(event.ingestion_latency_ms, 1),
             "pubsub_latency_ms": _ms(publish_time, received_at),
             "end_to_end_latency_ms": _ms(event.event_time, outcome.processed_at),
         },
     )
-    return PushResponse(status="processed", event_id=event.event_id)
+    return PushResponse(status="processed", event_id=event.event_id, matched_rules=matched)
 
 
 def _ms(start: datetime | None, end: datetime | None) -> float | None:

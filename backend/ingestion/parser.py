@@ -46,6 +46,24 @@ _RESPONSE_FIELDS = (
     "disabled",
 )
 
+# Firewall rule fields kept from Compute Engine firewall requests (for NET-001). Both
+# camelCase and snake_case spellings are accepted; the request body is otherwise dropped.
+_FIREWALL_FIELDS = (
+    "name",
+    "network",
+    "direction",
+    "priority",
+    "disabled",
+    "sourceRanges",
+    "source_ranges",
+    "sourceTags",
+    "allowed",
+    "denied",
+    "targetTags",
+    "target_tags",
+    "targetServiceAccounts",
+)
+
 _PROJECT_FROM_LOG_NAME = re.compile(r"^projects/([^/]+)/logs/")
 _FRACTION = re.compile(r"(\.\d{6})\d+")
 
@@ -137,15 +155,36 @@ def _summarize_change(payload: Mapping[str, Any]) -> dict[str, Any] | None:
 
     response = payload.get("response")
     if isinstance(response, Mapping):
-        kept = {
-            k: response[k]
-            for k in _RESPONSE_FIELDS
-            if k in response and isinstance(response[k], str | int | bool)
-        }
+        kept = {}
+        for k in _RESPONSE_FIELDS:
+            value = response.get(k)
+            if isinstance(value, str | int | bool):
+                kept[k] = value
+            elif isinstance(value, Mapping) and isinstance(value.get("seconds"), int | str):
+                # protobuf Timestamp {"seconds": N} -> ISO 8601, e.g. key valid_after_time
+                kept[k] = datetime.fromtimestamp(int(value["seconds"]), tz=UTC).isoformat()
         if kept:
             summary["response"] = kept
 
+    if payload.get("serviceName") == "compute.googleapis.com" and "firewalls" in str(
+        payload.get("methodName", "")
+    ):
+        request = payload.get("request")
+        if isinstance(request, Mapping):
+            firewall = {k: request[k] for k in _FIREWALL_FIELDS if k in request}
+            if firewall:
+                summary["firewall"] = firewall
+
     return summary or None
+
+
+def _operation_flags(body: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Long-running operations are logged as a first and a last entry."""
+    operation = body.get("operation")
+    if not isinstance(operation, Mapping):
+        return None
+    flags = {k: operation[k] for k in ("id", "first", "last") if k in operation}
+    return flags or None
 
 
 def parse_audit_log_event(
@@ -195,6 +234,10 @@ def parse_audit_log_event(
     if not isinstance(principal_email, str):
         principal_email = None
 
+    after_state = _summarize_change(payload)
+    if operation := _operation_flags(body):
+        after_state = {**(after_state or {}), "operation": operation}
+
     try:
         return NormalizedSecurityEvent(
             event_id=stable_event_id(log_name, insert_id, raw_timestamp),
@@ -211,7 +254,7 @@ def parse_audit_log_event(
             operation=method_name.rsplit(".", 1)[-1],
             change_type=classify_change(method_name),
             before_state=None,  # previous state is reconciled via Cloud Asset Inventory later
-            after_state=_summarize_change(payload),
+            after_state=after_state,
             raw_event_reference=f"{log_name}#{insert_id}",
         )
     except ValueError as exc:  # pydantic.ValidationError subclasses ValueError

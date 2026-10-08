@@ -1,0 +1,54 @@
+# Asset sensitivity model (brief section 6).
+#
+# Order of precedence, highest first:
+#   1. Labels on the real resource (environment, sensitivity, data_classification)
+#   2. The first matching rule below (by resource type and name pattern)
+#   3. The defaults
+#
+# Decision by the project team (2026-10-08): the lab project is run as PRODUCTION; there
+# is no development environment. "development" is still supported so that synthetic
+# experiments (Experiment 5: same violation, different context) can use it.
+
+defaults:
+  environment: production
+  sensitivity: medium
+
+label_keys:
+  environment: environment
+  sensitivity: sensitivity
+  data_classification: data_classification
+
+rules:
+  # The project itself: project-wide IAM affects everything in it.
+  - resource_types: [project]
+    sensitivity: high
+
+  # Platform-internal resources of this monitoring system.
+  - resource_types: [gcs_bucket]
+    name_patterns: ["*-secmon-build"]
+    sensitivity: low
+    data_classification: internal
+
+  # Buckets that hold production or customer data.
+  - resource_types: [gcs_bucket]
+    name_patterns: ["*-prod-*", "*customer*", "*-sensitive*", "*-pii*", "*-backup*"]
+    sensitivity: critical
+    data_classification: sensitive
+
+  # Test/sandbox buckets used for experiments.
+  - resource_types: [gcs_bucket]
+    name_patterns: ["*-test", "*-test-*", "*-public-test"]
+    sensitivity: low
+
+  # Explicit development assets (synthetic experiments only).
+  - name_patterns: ["*-dev-*", "*-dev"]
+    environment: development
+    sensitivity: low
+
+  # Identities that can act on the whole project.
+  - resource_types: [service_account]
+    sensitivity: high
+
+  # Network perimeter.
+  - resource_types: [gce_firewall_rule]
+    sensitivity: high

@@ -116,10 +116,32 @@ def external_principal(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
 
 
 def old_service_account_key(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
+    """An observation of an existing key (inventory-style read), not a creation."""
     sa = f"legacy-batch@{ctx.project_id}.iam.gserviceaccount.com"
     created = ctx.now - timedelta(days=120)
     return _event(
         "old_service_account_key",
+        ctx,
+        service_name="iam.googleapis.com",
+        method_name="google.iam.admin.v1.GetServiceAccountKey",
+        resource_name=f"projects/{ctx.project_id}/serviceAccounts/{sa}/keys/synthetic0001",
+        resource_type="service_account",
+        change_type=ChangeType.OTHER,
+        after_state={
+            "response": {
+                "name": f"projects/{ctx.project_id}/serviceAccounts/{sa}/keys/synthetic0001",
+                "valid_after_time": created.isoformat(),
+                "key_type": "USER_MANAGED",
+            }
+        },
+        **kw,
+    )
+
+
+def unexpected_key_creation(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
+    sa = f"app-runtime@{ctx.project_id}.iam.gserviceaccount.com"
+    return _event(
+        "unexpected_key_creation",
         ctx,
         service_name="iam.googleapis.com",
         method_name="google.iam.admin.v1.CreateServiceAccountKey",
@@ -128,12 +150,51 @@ def old_service_account_key(ctx: ScenarioContext, **kw) -> NormalizedSecurityEve
         change_type=ChangeType.CREATE,
         after_state={
             "response": {
-                "name": f"projects/{ctx.project_id}/serviceAccounts/{sa}/keys/synthetic0001",
-                "valid_after_time": created.isoformat(),
-                "key_origin": "GOOGLE_PROVIDED",
+                "name": f"projects/{ctx.project_id}/serviceAccounts/{sa}/keys/synthetic0002",
+                "valid_after_time": ctx.now.isoformat(),
+                "key_type": "USER_MANAGED",
             }
         },
         **kw,
+    )
+
+
+def service_account_admin(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
+    member = f"serviceAccount:ci-runner@{ctx.project_id}.iam.gserviceaccount.com"
+    return _project_grant(
+        "service_account_admin", ctx, "roles/iam.serviceAccountTokenCreator", member, **kw
+    )
+
+
+def public_ssh_firewall(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
+    name = "allow-ssh-from-anywhere"
+    return _event(
+        "public_ssh_firewall",
+        ctx,
+        service_name="compute.googleapis.com",
+        method_name="v1.compute.firewalls.insert",
+        resource_name=f"projects/{ctx.project_id}/global/firewalls/{name}",
+        resource_type="gce_firewall_rule",
+        change_type=ChangeType.CREATE,
+        after_state={
+            "firewall": {
+                "name": name,
+                "network": f"projects/{ctx.project_id}/global/networks/default",
+                "direction": "INGRESS",
+                "sourceRanges": ["0.0.0.0/0"],
+                "allowed": [{"IPProtocol": "tcp", "ports": ["22"]}],
+            }
+        },
+        **kw,
+    )
+
+
+def benign_bucket_reader(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
+    """Negative control: an internal service account gets read access to one test bucket."""
+    bucket = f"{ctx.project_id}-reports-test"
+    member = f"serviceAccount:report-job@{ctx.project_id}.iam.gserviceaccount.com"
+    return _bucket_grant(
+        "benign_bucket_reader", ctx, bucket, "roles/storage.objectViewer", member, **kw
     )
 
 
@@ -150,8 +211,9 @@ def sensitive_resource_exposure(ctx: ScenarioContext, **kw) -> NormalizedSecurit
 
 
 def broad_role_scope(ctx: ScenarioContext, **kw) -> NormalizedSecurityEvent:
-    member = f"serviceAccount:batch-job@{ctx.project_id}.iam.gserviceaccount.com"
-    return _project_grant("broad_role_scope", ctx, "roles/storage.admin", member, **kw)
+    return _project_grant(
+        "broad_role_scope", ctx, "roles/storage.admin", "group:data-team@example.test", **kw
+    )
 
 
 SCENARIOS: dict[str, Callable[..., NormalizedSecurityEvent]] = {
@@ -162,6 +224,27 @@ SCENARIOS: dict[str, Callable[..., NormalizedSecurityEvent]] = {
     "old_service_account_key": old_service_account_key,
     "sensitive_resource_exposure": sensitive_resource_exposure,
     "broad_role_scope": broad_role_scope,
+    "unexpected_key_creation": unexpected_key_creation,
+    "service_account_admin": service_account_admin,
+    "public_ssh_firewall": public_ssh_firewall,
+    "benign_bucket_reader": benign_bucket_reader,
+}
+
+# Ground-truth labels: the rules each scenario is EXPECTED to trigger, given the project's
+# configuration (identities.yaml: example.test identities are external; the scenario's own
+# project service accounts are internal). Used for detection-quality metrics (TP/FP/FN).
+EXPECTED_RULES: dict[str, set[str]] = {
+    "owner_grant": {"IAM-001", "IAM-004"},  # external user gets Owner
+    "editor_grant": {"IAM-002"},  # internal service account gets Editor
+    "public_bucket": {"STORAGE-001"},  # low-sensitivity test bucket made public
+    "external_principal": {"IAM-002", "IAM-004"},  # external contractor gets Editor
+    "old_service_account_key": {"SA-001"},
+    "sensitive_resource_exposure": {"STORAGE-001", "STORAGE-002"},
+    "broad_role_scope": {"IAM-003", "IAM-004"},  # project-wide storage.admin to an external group
+    "unexpected_key_creation": {"SA-002"},
+    "service_account_admin": {"IAM-005"},
+    "public_ssh_firewall": {"NET-001"},
+    "benign_bucket_reader": set(),  # negative control
 }
 
 

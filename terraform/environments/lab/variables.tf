@@ -102,10 +102,12 @@ variable "feature_flags" {
     remediation_enabled = bool
     dry_run             = bool
     eventarc_enabled    = bool
+    compute_api_enabled = optional(bool, false)
   })
   default = {
     remediation_enabled = false
     dry_run             = true
     eventarc_enabled    = true
+    compute_api_enabled = false
   }
 }

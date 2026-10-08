@@ -1,0 +1,60 @@
+# Data-driven settings for the security rules (brief section 15).
+# Change values here, not in code. Thresholds that are also environment variables
+# (e.g. SERVICE_ACCOUNT_KEY_MAX_AGE_DAYS) are taken from the environment.
+
+roles:
+  # IAM-001 / IAM-002
+  owner: roles/owner
+  editor: roles/editor
+
+  # Roles treated as privileged (IAM-004: external principal receives privileged access).
+  # Basic Owner/Editor are always privileged. Any role ending in "admin"/"Admin" is too.
+  privileged:
+    - roles/owner
+    - roles/editor
+    - roles/iam.securityAdmin
+    - roles/iam.serviceAccountTokenCreator
+    - roles/iam.serviceAccountUser
+    - roles/iam.serviceAccountKeyAdmin
+    - roles/iam.workloadIdentityUser
+    - roles/resourcemanager.projectIamAdmin
+    - roles/cloudfunctions.developer
+    - roles/run.developer
+  privileged_suffixes: [".admin", "Admin"]
+
+  # IAM-003 / IAM-005: service-wide admin roles that are too broad when granted on the
+  # whole project/folder/organization instead of on a specific resource.
+  broad_scope:
+    - roles/storage.admin
+    - roles/compute.admin
+    - roles/bigquery.admin
+    - roles/pubsub.admin
+    - roles/datastore.owner
+    - roles/secretmanager.admin
+    - roles/cloudsql.admin
+    - roles/run.admin
+    - roles/iam.serviceAccountAdmin
+    - roles/iam.serviceAccountKeyAdmin
+    - roles/iam.serviceAccountTokenCreator
+    - roles/iam.serviceAccountUser
+    - roles/resourcemanager.projectIamAdmin
+    - roles/iam.securityAdmin
+    - roles/cloudkms.admin
+    - roles/logging.admin
+
+service_account_keys:
+  # SA-002: user-managed key creation is unexpected unless the service account is listed.
+  expected_key_service_accounts: []
+
+storage:
+  public_members: [allUsers, allAuthenticatedUsers]
+  # STORAGE-002 treats a bucket as sensitive at these levels (from asset classification).
+  sensitive_levels: [high, critical]
+  sensitive_data_classifications: [sensitive, confidential, restricted]
+
+network:
+  # NET-001: ingress from these ranges counts as "from the internet".
+  internet_ranges: ["0.0.0.0/0", "::/0"]
+  # Ports this project's policy forbids exposing to the internet. A rule that allows all
+  # ports or the "all" protocol also matches.
+  forbidden_ports: [22, 3389, 3306, 5432, 1433, 6379, 27017, 9200]

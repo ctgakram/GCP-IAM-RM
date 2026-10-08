@@ -12,7 +12,7 @@ from synthetic.scenarios import generate
 
 
 class FailingSink:
-    def write(self, event, processed_at):
+    def write(self, result):
         raise RuntimeError("bigquery unavailable")
 
 
@@ -50,9 +50,36 @@ def test_event_is_processed_and_stored(client, sink):
     event = generate("owner_grant")
     response = client.post("/", json=event_envelope(event))
     assert response.status_code == 200
-    assert response.json() == {"status": "processed", "event_id": event.event_id}
+    assert response.json()["status"] == "processed"
+    assert response.json()["event_id"] == event.event_id
     assert [r["event_id"] for r in sink.rows] == [event.event_id]
     assert sink.rows[0]["source"] == "SYNTHETIC"
+
+
+def test_full_pipeline_runs_rules_and_records_matches(sink):
+    """The real enrichment + rule engine wired into the processor (no GCP calls)."""
+    from common.config import Settings
+    from rules.config import load_platform_config
+    from rules.engine import build_rule_engine
+    from services.context import AssetClassifier, ContextEnricher
+    from synthetic.scenarios import ScenarioContext
+
+    settings = Settings(gcp_project_id="lab-project", gcp_project_number="1")
+    config = load_platform_config(settings.config_dir)
+    processor = EventProcessor(
+        InMemoryProcessedEventStore(), [sink],
+        enricher=ContextEnricher(AssetClassifier(config.assets)),
+        rules=build_rule_engine(settings, config),
+    )
+    app.dependency_overrides[get_processor] = lambda: processor
+    try:
+        event = generate("sensitive_resource_exposure", ScenarioContext(project_id="lab-project"))
+        response = TestClient(app).post("/", json=event_envelope(event))
+    finally:
+        app.dependency_overrides.clear()
+    assert response.json()["matched_rules"] == ["STORAGE-001", "STORAGE-002"]
+    assert sink.rows[0]["matched_rules"] == ["STORAGE-001", "STORAGE-002"]
+    assert sink.results[0].context.sensitivity == "critical"
 
 
 def test_duplicate_delivery_is_acked_but_not_stored_twice(client, sink):

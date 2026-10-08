@@ -31,12 +31,20 @@ locals {
     "eventarc.googleapis.com",
     "storage.googleapis.com",
   ]
+
+  # Compute Engine is enabled separately (feature_flags.compute_api_enabled), so that the
+  # monitoring pipeline and its firewall triggers exist *before* the API's defaults (default
+  # network with open SSH/RDP rules; default service account with Editor) are created.
+  enabled_apis = concat(
+    local.required_apis,
+    var.feature_flags.compute_api_enabled ? ["compute.googleapis.com"] : [],
+  )
 }
 
 module "apis" {
   source     = "../../modules/apis"
   project_id = var.project_id
-  services   = local.required_apis
+  services   = local.enabled_apis
 }
 
 module "iam" {
@@ -140,6 +148,7 @@ locals {
   service_env = {
     APP_ENV             = "lab"
     GCP_PROJECT_ID      = var.project_id
+    GCP_PROJECT_NUMBER  = data.google_project.this.number
     GCP_REGION          = var.region
     PUBSUB_TOPIC        = var.pubsub_topic_name
     BIGQUERY_DATASET    = var.dataset_name
@@ -159,6 +168,10 @@ locals {
     sa-iam        = { service_name = "iam.googleapis.com", method_name = "google.iam.admin.v1.SetIAMPolicy" }
     bucket-iam    = { service_name = "storage.googleapis.com", method_name = "storage.setIamPermissions" }
     bucket-update = { service_name = "storage.googleapis.com", method_name = "storage.buckets.update" }
+    # Phase 4 (NET-001): VPC firewall rule changes (Compute Engine audit-log method format).
+    fw-insert = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.insert" }
+    fw-patch  = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.patch" }
+    fw-update = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.update" }
   }
 }
 

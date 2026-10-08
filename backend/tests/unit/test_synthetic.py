@@ -2,8 +2,10 @@ import pytest
 
 from models.enums import EventSource
 from models.events import NormalizedSecurityEvent
-from synthetic.scenarios import SCENARIOS, ScenarioContext, generate
+from synthetic.scenarios import EXPECTED_RULES, SCENARIOS, ScenarioContext, generate
 
+# The 7 scenarios named in the brief (section 31); more were added in Phase 4 so every
+# rule and a negative control are covered.
 BRIEF_SCENARIOS = {
     "owner_grant",
     "editor_grant",
@@ -16,10 +18,15 @@ BRIEF_SCENARIOS = {
 
 
 def test_all_brief_scenarios_exist():
-    assert set(SCENARIOS) == BRIEF_SCENARIOS
+    assert BRIEF_SCENARIOS <= set(SCENARIOS)
 
 
-@pytest.mark.parametrize("name", sorted(BRIEF_SCENARIOS))
+def test_every_scenario_has_ground_truth_labels():
+    assert set(EXPECTED_RULES) == set(SCENARIOS)
+    assert EXPECTED_RULES["benign_bucket_reader"] == set()  # negative control
+
+
+@pytest.mark.parametrize("name", sorted(SCENARIOS))
 def test_scenario_events_are_valid_and_marked_synthetic(name):
     event = generate(name, ScenarioContext(project_id="my-lab"))
     assert event.source == EventSource.SYNTHETIC

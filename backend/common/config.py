@@ -6,6 +6,7 @@ and are covered by unit tests so they cannot silently change.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -32,7 +33,11 @@ class Settings(BaseSettings):
     app_env: Literal["local", "lab"] = "local"
 
     gcp_project_id: str = ""
+    gcp_project_number: str = ""
     gcp_region: str = ""
+
+    # Directory with the data-driven YAML configuration (rules, identities, assets, mappings).
+    config_dir: str = str(Path(__file__).resolve().parent.parent / "config")
 
     pubsub_topic: str = "security-events"
     pubsub_subscription: str = "security-events-analyzer"

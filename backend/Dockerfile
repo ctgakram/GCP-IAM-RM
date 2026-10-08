@@ -13,6 +13,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY config/ config/
 COPY common/ common/
 COPY models/ models/
 COPY rules/ rules/

@@ -74,6 +74,40 @@ def test_key_material_is_never_copied():
     assert event.change_type == ChangeType.CREATE
     assert "FAKE-SHOULD-NEVER-BE-COPIED" not in event.model_dump_json()
     assert event.after_state["response"]["name"].endswith("/keys/abc123")
+    # protobuf {"seconds": N} timestamps are kept as ISO 8601 for SA-001
+    assert event.after_state["response"]["valid_after_time"].startswith("2026-10-")
+
+
+def _firewall_body(request):
+    body = load("project_set_iam_policy")
+    body["protoPayload"].update(
+        serviceName="compute.googleapis.com",
+        methodName="v1.compute.firewalls.insert",
+        resourceName="projects/lab-project/global/firewalls/allow-ssh",
+        request=request,
+    )
+    body["protoPayload"].pop("serviceData")
+    body["protoPayload"].pop("response")
+    body["operation"] = {"id": "operation-1", "producer": "compute.googleapis.com", "first": True}
+    return body
+
+
+def test_firewall_definition_is_kept_for_net001():
+    request = {
+        "@type": "type.googleapis.com/compute.firewalls.insert",
+        "name": "allow-ssh",
+        "network": "projects/lab-project/global/networks/default",
+        "direction": "INGRESS",
+        "sourceRanges": ["0.0.0.0/0"],
+        "allowed": [{"IPProtocol": "tcp", "ports": ["22"]}],
+        "description": "not kept",
+    }
+    event = parse_audit_log_event(HEADERS, _firewall_body(request), RECEIVED)
+    fw = event.after_state["firewall"]
+    assert fw["sourceRanges"] == ["0.0.0.0/0"] and fw["allowed"][0]["ports"] == ["22"]
+    assert "description" not in fw and "@type" not in fw
+    assert event.after_state["operation"] == {"id": "operation-1", "first": True}
+    assert event.change_type == ChangeType.CREATE
 
 
 @pytest.mark.parametrize(

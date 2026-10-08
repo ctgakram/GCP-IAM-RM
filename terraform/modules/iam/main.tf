@@ -65,3 +65,20 @@ resource "google_project_iam_member" "this" {
   role    = each.value.role
   member  = google_service_account.this[each.value.sa].member
 }
+
+# Context enrichment needs each bucket's labels, public access prevention setting and IAM
+# policy (STORAGE-001/002 effective-exposure checks). No predefined role grants exactly these
+# two read permissions without object access, so a custom role keeps the analyzer read-only.
+resource "google_project_iam_custom_role" "bucket_metadata_reader" {
+  project     = var.project_id
+  role_id     = "secmonBucketMetadataReader"
+  title       = "SecMon bucket metadata reader"
+  description = "Read bucket configuration and IAM policy; no access to objects."
+  permissions = ["storage.buckets.get", "storage.buckets.getIamPolicy"]
+}
+
+resource "google_project_iam_member" "analyzer_bucket_metadata" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.bucket_metadata_reader.id
+  member  = google_service_account.this["analyzer"].member
+}
