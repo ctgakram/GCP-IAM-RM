@@ -1,0 +1,12 @@
+event_id,scenario,expected,actual,correct
+syn-public_bucket-4b45046a582e40a4,public_bucket,STORAGE-001,STORAGE-001,True
+syn-external_principal-cef4f1eb225541a2,external_principal,IAM-002 IAM-004,IAM-002 IAM-004,True
+syn-sensitive_resource_exposure-291c3697a8694357,sensitive_resource_exposure,STORAGE-001 STORAGE-002,STORAGE-001 STORAGE-002,True
+syn-old_service_account_key-e2e79eb07c75401c,old_service_account_key,SA-001,SA-001,True
+syn-editor_grant-97993cbd2c9c4103,editor_grant,IAM-002,IAM-002,True
+syn-public_ssh_firewall-b15210dba0ac4642,public_ssh_firewall,NET-001,NET-001,True
+syn-unexpected_key_creation-d5a5c8ff85194cd1,unexpected_key_creation,SA-002,SA-002,True
+syn-broad_role_scope-e8d0f3bc98384df9,broad_role_scope,IAM-003 IAM-004,IAM-003 IAM-004,True
+syn-owner_grant-257aa0b4d245425f,owner_grant,IAM-001 IAM-004,IAM-001 IAM-004,True
+syn-service_account_admin-5ea915955afd43fd,service_account_admin,IAM-005,IAM-005,True
+syn-benign_bucket_reader-31f5b7e67a814a31,benign_bucket_reader,,,True

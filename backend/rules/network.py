@@ -5,6 +5,7 @@ policy forbids exposing (network.forbidden_ports), or to all ports. Deliberately
 network scanner (brief section 7): it only judges firewall rule definitions.
 """
 
+from models.enums import EventSource
 from models.events import NormalizedSecurityEvent
 from rules.base import RuleMatch, SecurityRule
 from rules.config import SecurityRulesConfig
@@ -55,9 +56,11 @@ class InternetExposedPort(SecurityRule):
         self.network = config.network
 
     def applies(self, event: NormalizedSecurityEvent, context):
+        written = event.method_name.endswith(_FIREWALL_WRITE_METHODS)
+        snapshot = event.source == EventSource.ASSET_INVENTORY
         return (
             event.service_name == "compute.googleapis.com"
-            and event.method_name.endswith(_FIREWALL_WRITE_METHODS)
+            and (written or snapshot)
             and bool((event.after_state or {}).get("firewall"))
         )
 

@@ -55,6 +55,9 @@ class IdentityClassifier:
 
         prefix, _, identity = member.partition(":")
         identity = identity.split("?", 1)[0].lower()  # strip "?uid=..." on deleted principals
+        if prefix in ("projectOwner", "projectEditor", "projectViewer"):
+            # Bucket "convenience values": whoever holds that basic role on the project.
+            return Member(member, MemberKind.OTHER, identity, internal=True)
         kind = {
             "user": MemberKind.USER,
             "serviceAccount": MemberKind.SERVICE_ACCOUNT,

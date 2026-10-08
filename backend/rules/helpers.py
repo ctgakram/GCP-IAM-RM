@@ -31,10 +31,13 @@ def granted_bindings(event: NormalizedSecurityEvent) -> list[GrantedBinding]:
             for d in state.get("binding_deltas") or []
             if d.get("action") == "ADD" and d.get("role") and d.get("member")
         ]
-    if state.get("delta_source") == "request_policy":
+    # Full policies (no delta): every binding is evaluated. For an inventory snapshot that
+    # means "this access exists now"; when it was granted is unknown.
+    full = {"request_policy": "requested_bindings", "current_policy": "current_bindings"}
+    if (key := full.get(state.get("delta_source"))) is not None:
         return [
             GrantedBinding(b["role"], m, inferred=True)
-            for b in state.get("requested_bindings") or []
+            for b in state.get(key) or []
             if b.get("role")
             for m in b.get("members") or []
         ]
