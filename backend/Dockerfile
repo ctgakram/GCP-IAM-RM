@@ -13,17 +13,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY config/ config/
-COPY common/ common/
-COPY models/ models/
-COPY rules/ rules/
-COPY risk/ risk/
-COPY repositories/ repositories/
-COPY services/ services/
-COPY ingestion/ ingestion/
-COPY analyzer/ analyzer/
-COPY api/ api/
-COPY remediation/ remediation/
+# Copy the whole backend package tree. Tests, virtualenvs and caches are excluded by
+# .dockerignore (local builds) and .gcloudignore (Cloud Build uploads).
+COPY . .
 
 RUN useradd --create-home --uid 10001 appuser
 USER appuser

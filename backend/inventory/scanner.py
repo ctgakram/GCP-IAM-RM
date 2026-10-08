@@ -56,9 +56,10 @@ def translate_resource(
     return asset_name.removeprefix("//"), "unknown", asset_name.removeprefix("//").split("/")[0]
 
 
-def _event_id(resource: str, content: Any) -> str:
+def _event_id(resource: str, content: Any, epoch: str = "") -> str:
     canonical = json.dumps(content, sort_keys=True, default=str)
-    return "inv-" + hashlib.sha256(f"{resource}|{canonical}".encode()).hexdigest()[:32]
+    digest = hashlib.sha256(f"{epoch}|{resource}|{canonical}".encode()).hexdigest()
+    return "inv-" + digest[:32]
 
 
 def _event(
@@ -72,9 +73,10 @@ def _event(
     project_id: str,
     scanned_at: datetime,
     asset_name: str,
+    epoch: str = "",
 ) -> NormalizedSecurityEvent:
     return NormalizedSecurityEvent(
-        event_id=_event_id(resource, after_state),
+        event_id=_event_id(resource, after_state, epoch),
         source=EventSource.ASSET_INVENTORY,
         event_time=scanned_at,
         receive_time=scanned_at,
@@ -93,7 +95,11 @@ def _event(
 
 
 def iam_policy_events(
-    results: Iterable[dict], project_id: str, project_number: str, scanned_at: datetime
+    results: Iterable[dict],
+    project_id: str,
+    project_number: str,
+    scanned_at: datetime,
+    epoch: str = "",
 ) -> list[NormalizedSecurityEvent]:
     """results: dicts with 'resource' and 'policy': {'bindings': [{'role', 'members'}]}."""
     events = []
@@ -109,23 +115,53 @@ def iam_policy_events(
         if not bindings:
             continue
         resource, rtype, service = translate_resource(r["resource"], project_id, project_number)
-        events.append(_event(
-            resource=resource, resource_type=rtype, service=service,
-            method="AssetInventory.IamPolicySnapshot", change_type=ChangeType.POLICY_CHANGE,
-            after_state={"delta_source": "current_policy", "current_bindings": bindings},
-            project_id=project_id, scanned_at=scanned_at, asset_name=r["resource"],
-        ))
+        events.append(
+            _event(
+                resource=resource,
+                resource_type=rtype,
+                service=service,
+                method="AssetInventory.IamPolicySnapshot",
+                change_type=ChangeType.POLICY_CHANGE,
+                after_state={"delta_source": "current_policy", "current_bindings": bindings},
+                project_id=project_id,
+                scanned_at=scanned_at,
+                asset_name=r["resource"],
+                epoch=epoch,
+            )
+        )
     return events
 
 
-_FIREWALL_KEYS = ("name", "network", "direction", "priority", "disabled", "sourceRanges",
-                  "sourceTags", "allowed", "denied", "targetTags", "targetServiceAccounts")
-_KEY_KEYS = ("name", "validAfterTime", "validBeforeTime", "keyAlgorithm", "keyOrigin",
-             "keyType", "disabled")
+_FIREWALL_KEYS = (
+    "name",
+    "network",
+    "direction",
+    "priority",
+    "disabled",
+    "sourceRanges",
+    "sourceTags",
+    "allowed",
+    "denied",
+    "targetTags",
+    "targetServiceAccounts",
+)
+_KEY_KEYS = (
+    "name",
+    "validAfterTime",
+    "validBeforeTime",
+    "keyAlgorithm",
+    "keyOrigin",
+    "keyType",
+    "disabled",
+)
 
 
 def resource_events(
-    assets: Iterable[dict], project_id: str, project_number: str, scanned_at: datetime
+    assets: Iterable[dict],
+    project_id: str,
+    project_number: str,
+    scanned_at: datetime,
+    epoch: str = "",
 ) -> list[NormalizedSecurityEvent]:
     """assets: dicts with 'name', 'asset_type' and 'data' (the resource JSON)."""
     events = []
@@ -142,15 +178,26 @@ def resource_events(
             method = "AssetInventory.ServiceAccountKeySnapshot"
         else:
             continue
-        events.append(_event(
-            resource=resource, resource_type=rtype, service=service, method=method,
-            change_type=ChangeType.OTHER, after_state=state, project_id=project_id,
-            scanned_at=scanned_at, asset_name=a["name"],
-        ))
+        events.append(
+            _event(
+                resource=resource,
+                resource_type=rtype,
+                service=service,
+                method=method,
+                change_type=ChangeType.OTHER,
+                after_state=state,
+                project_id=project_id,
+                scanned_at=scanned_at,
+                asset_name=a["name"],
+                epoch=epoch,
+            )
+        )
     return events
 
 
-def scan_project(project_id: str, project_number: str) -> list[NormalizedSecurityEvent]:
+def scan_project(
+    project_id: str, project_number: str, epoch: str = ""
+) -> list[NormalizedSecurityEvent]:
     """Query Cloud Asset Inventory (needs cloudasset.viewer) and build snapshot events."""
     from google.cloud import asset_v1
     from google.protobuf.json_format import MessageToDict
@@ -162,8 +209,11 @@ def scan_project(project_id: str, project_number: str) -> list[NormalizedSecurit
     policies = [
         {
             "resource": r.resource,
-            "policy": {"bindings": [{"role": b.role, "members": list(b.members)}
-                                    for b in r.policy.bindings]},
+            "policy": {
+                "bindings": [
+                    {"role": b.role, "members": list(b.members)} for b in r.policy.bindings
+                ]
+            },
         }
         for r in client.search_all_iam_policies(request={"scope": scope})
     ]
@@ -173,11 +223,14 @@ def scan_project(project_id: str, project_number: str) -> list[NormalizedSecurit
             "asset_type": a.asset_type,
             "data": MessageToDict(a.resource._pb.data),
         }
-        for a in client.list_assets(request={
-            "parent": scope,
-            "asset_types": [FIREWALL_ASSET, KEY_ASSET],
-            "content_type": asset_v1.ContentType.RESOURCE,
-        })
+        for a in client.list_assets(
+            request={
+                "parent": scope,
+                "asset_types": [FIREWALL_ASSET, KEY_ASSET],
+                "content_type": asset_v1.ContentType.RESOURCE,
+            }
+        )
     ]
-    return (iam_policy_events(policies, project_id, project_number, scanned_at)
-            + resource_events(assets, project_id, project_number, scanned_at))
+    return iam_policy_events(
+        policies, project_id, project_number, scanned_at, epoch
+    ) + resource_events(assets, project_id, project_number, scanned_at, epoch)

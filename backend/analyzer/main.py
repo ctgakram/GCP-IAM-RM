@@ -12,6 +12,7 @@ max_delivery_attempts):
 
 import logging
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated, Literal
@@ -29,12 +30,18 @@ from analyzer.processor import EventProcessor
 from analyzer.push import InvalidPushMessage, decode_event, parse_envelope
 from analyzer.sinks import (
     BigQueryEventSink,
+    BigQueryHistoryWriter,
     BigQueryRiskSink,
+    FindingSink,
     LogOnlyEventSink,
     RuleMatchLogSink,
 )
 from common.app import create_service_app
 from common.config import Settings, get_settings
+from findings.manager import FindingManager
+from inventory.scanner import scan_project
+from models.events import NormalizedSecurityEvent
+from repositories.findings import FirestoreFindingStore, InMemoryFindingStore
 from risk.config import load_risk_model
 from risk.engine import RiskEngine
 from rules.config import load_platform_config
@@ -68,15 +75,19 @@ class PushResponse(BaseModel):
 
 
 def build_processor(settings: Settings) -> EventProcessor:
-    if settings.app_env == "lab" or os.environ.get("FIRESTORE_EMULATOR_HOST"):
+    use_firestore = settings.app_env == "lab" or bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
+    project = settings.gcp_project_id or "local-dev-project"
+    if use_firestore:
         store = FirestoreProcessedEventStore(
-            settings.gcp_project_id or "local-dev-project",
+            project,
             settings.firestore_database,
             lease_seconds=settings.dedup_lease_seconds,
             ttl_days=settings.processed_event_ttl_days,
         )
+        findings = FirestoreFindingStore(project, settings.firestore_database)
     else:
         store = InMemoryProcessedEventStore(settings.dedup_lease_seconds)
+        findings = InMemoryFindingStore()
 
     config = load_platform_config(settings.config_dir)
     lab = settings.app_env == "lab"
@@ -88,11 +99,14 @@ def build_processor(settings: Settings) -> EventProcessor:
     scorer = build_risk_engine(settings)
 
     sinks = [RuleMatchLogSink()]
+    history = None
     if lab:
         sinks.append(BigQueryEventSink(settings.gcp_project_id, settings.bigquery_dataset))
         sinks.append(BigQueryRiskSink(settings.gcp_project_id, settings.bigquery_dataset))
+        history = BigQueryHistoryWriter(settings.gcp_project_id, settings.bigquery_dataset)
     else:
         sinks.append(LogOnlyEventSink())
+    sinks.append(FindingSink(FindingManager(findings), findings, history))
     return EventProcessor(store, sinks, enricher=enricher, rules=rules, scorer=scorer)
 
 
@@ -179,6 +193,61 @@ async def receive_push(
     return PushResponse(
         status="processed", event_id=event.event_id, matched_rules=matched, scores=scores
     )
+
+
+class ScanResponse(BaseModel):
+    snapshot_events: int
+    processed: int
+    duplicates: int
+    in_progress: int
+    matched_rules: dict[str, int]
+
+
+def get_scanner() -> Callable[[], list[NormalizedSecurityEvent]]:
+    settings = get_settings()
+    return lambda: scan_project(
+        settings.gcp_project_id, settings.gcp_project_number, settings.inventory_epoch
+    )
+
+
+@app.post("/scan", response_model=ScanResponse, tags=["inventory"])
+async def run_inventory_scan(
+    processor: Annotated[EventProcessor, Depends(get_processor)],
+    scanner: Annotated[Callable[[], list[NormalizedSecurityEvent]], Depends(get_scanner)],
+) -> ScanResponse:
+    """Current-state scan (Cloud Asset Inventory), called hourly by Cloud Scheduler.
+
+    Snapshot events go through the same processor as audit-log events. Unchanged state
+    yields the same event IDs, so it is acknowledged as duplicate and not re-evaluated.
+    """
+    try:
+        events = await run_in_threadpool(scanner)
+    except Exception:
+        logger.exception("inventory scan failed")
+        raise HTTPException(status_code=502, detail="inventory scan failed") from None
+
+    counts = {"processed": 0, "duplicates": 0, "in_progress": 0}
+    matched: dict[str, int] = {}
+    for event in events:
+        try:
+            outcome = await run_in_threadpool(processor.process, event)
+        except Exception:
+            logger.exception("snapshot event processing failed", extra={"event_id": event.event_id})
+            raise HTTPException(status_code=500, detail="processing failed") from None
+        if outcome.status == ClaimResult.DUPLICATE:
+            counts["duplicates"] += 1
+        elif outcome.status == ClaimResult.IN_PROGRESS:
+            counts["in_progress"] += 1
+        else:
+            counts["processed"] += 1
+            for m in outcome.result.matches:
+                matched[m.rule_id] = matched.get(m.rule_id, 0) + 1
+
+    logger.info(
+        "inventory scan complete",
+        extra={"snapshot_events": len(events), **counts, "matched_rules": matched},
+    )
+    return ScanResponse(snapshot_events=len(events), matched_rules=matched, **counts)
 
 
 def _ms(start: datetime | None, end: datetime | None) -> float | None:

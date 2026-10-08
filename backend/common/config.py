@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     dedup_lease_seconds: int = Field(default=120, ge=10)
     processed_event_ttl_days: int = Field(default=30, ge=1)
 
+    # Part of every inventory snapshot's event ID. Unchanged state is deduplicated across
+    # scans; bump the epoch to force one full re-evaluation (e.g. after rule changes).
+    inventory_epoch: str = "2"
+
     cors_allowed_origins: str = "http://localhost:3000"
 
     @model_validator(mode="after")

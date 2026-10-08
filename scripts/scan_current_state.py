@@ -77,8 +77,11 @@ def main() -> None:
     parser.add_argument("--publish", action="store_true", help="publish to Pub/Sub")
     args = parser.parse_args()
 
+    from common.config import Settings
+
     number = project_number(args.project)
-    events = scan_project(args.project, number)
+    # Same epoch as the analyzer's scheduled scan, so both produce identical event IDs.
+    events = scan_project(args.project, number, Settings().inventory_epoch)
     print(f"snapshot events: {len(events)} "
           f"{dict(Counter(e.method_name.split('.')[-1] for e in events))}")
     if args.evaluate:

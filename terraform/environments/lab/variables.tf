@@ -72,6 +72,18 @@ variable "pubsub_max_delivery_attempts" {
   default     = 5
 }
 
+variable "inventory_scan_schedule" {
+  description = "Cron schedule (UTC) of the Cloud Asset Inventory current-state scan."
+  type        = string
+  default     = "0 * * * *" # hourly
+}
+
+variable "inventory_epoch" {
+  description = "Bump to force one full re-evaluation of unchanged inventory state."
+  type        = string
+  default     = "2"
+}
+
 variable "firestore_location" {
   description = "Firestore location ID. null = use var.region."
   type        = string

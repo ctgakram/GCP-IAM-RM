@@ -35,6 +35,10 @@ locals {
       display_name = "SecMon Pub/Sub push"
       description  = "Identity in the OIDC token Pub/Sub attaches when pushing events to the analyzer."
     }
+    scheduler = {
+      display_name = "SecMon scheduler"
+      description  = "Identity Cloud Scheduler uses to call the analyzer's inventory scan endpoint."
+    }
   }
 
   project_roles = {

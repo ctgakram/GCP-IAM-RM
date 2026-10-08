@@ -30,6 +30,7 @@ locals {
     "run.googleapis.com",
     "eventarc.googleapis.com",
     "storage.googleapis.com",
+    "cloudscheduler.googleapis.com", # Phase 6: scheduled current-state scan
   ]
 
   # Compute Engine is enabled separately (feature_flags.compute_api_enabled), so that the
@@ -172,6 +173,8 @@ locals {
     fw-insert = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.insert" }
     fw-patch  = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.patch" }
     fw-update = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.update" }
+    # Phase 6: deleting a firewall rule resolves its NET-001 finding.
+    fw-delete = { service_name = "compute.googleapis.com", method_name = "v1.compute.firewalls.delete" }
   }
 }
 
@@ -214,14 +217,44 @@ module "analyzer_service" {
   source = "../../modules/cloud-run"
   count  = local.analyzer_image == null ? 0 : 1
 
-  project_id            = var.project_id
-  region                = var.region
-  name                  = var.service_names.analyzer
-  image                 = local.analyzer_image
-  service_account_email = module.iam.emails["analyzer"]
-  env                   = local.service_env
-  labels                = local.common_labels
+  project_id              = var.project_id
+  region                  = var.region
+  name                    = var.service_names.analyzer
+  image                   = local.analyzer_image
+  service_account_email   = module.iam.emails["analyzer"]
+  env                     = merge(local.service_env, { INVENTORY_EPOCH = var.inventory_epoch })
+  labels                  = local.common_labels
+  request_timeout_seconds = 300 # the inventory scan processes all snapshots in one request
   invoker_members = {
-    push = module.iam.members["push"]
+    push      = module.iam.members["push"]
+    scheduler = module.iam.members["scheduler"]
   }
+}
+
+# Phase 6: hourly current-state scan (closes the audit-log blind spot, see D37).
+resource "google_cloud_scheduler_job" "inventory_scan" {
+  count = local.analyzer_image == null ? 0 : 1
+
+  project          = var.project_id
+  region           = var.region
+  name             = "secmon-inventory-scan"
+  description      = "Cloud Asset Inventory current-state scan through the analyzer."
+  schedule         = var.inventory_scan_schedule
+  time_zone        = "Etc/UTC"
+  attempt_deadline = "320s"
+
+  http_target {
+    uri         = "${module.analyzer_service[0].uri}/scan"
+    http_method = "POST"
+    oidc_token {
+      service_account_email = module.iam.emails["scheduler"]
+      audience              = module.analyzer_service[0].uri
+    }
+  }
+
+  retry_config {
+    retry_count = 1
+  }
+
+  depends_on = [module.apis]
 }

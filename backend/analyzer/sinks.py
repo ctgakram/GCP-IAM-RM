@@ -144,3 +144,74 @@ class LogOnlyEventSink:
 
     def write(self, result: ProcessedEvent) -> None:
         logger.info("event not stored (log-only mode)", extra={"event_id": result.event.event_id})
+
+
+def history_rows(changes, recorded_at) -> list[dict]:
+    """Rows for BigQuery `findings_history`: one per created/reopened/rescored/resolved finding."""
+    rows = []
+    for c in changes:
+        f = c.finding
+        rows.append(
+            {
+                "finding_id": f.finding_id,
+                "rule_id": f.rule_id,
+                "event_id": c.event_id,
+                "status": f.status.value,
+                "severity": f.severity.value,
+                "risk_score": f.risk_score,
+                "baseline_score": f.baseline_score,
+                "principal": f.principal,
+                "resource": f.resource,
+                "project": f.project,
+                "first_seen": f.first_seen.isoformat(),
+                "last_seen": f.last_seen.isoformat(),
+                "resolved_at": f.resolved_at.isoformat() if f.resolved_at else None,
+                "remediated_at": f.remediated_at.isoformat() if f.remediated_at else None,
+                "synthetic": f.synthetic,
+                "recorded_at": recorded_at.isoformat(),
+            }
+        )
+    return rows
+
+
+class FindingSink:
+    """Runs the Finding Manager, records asset context, appends finding history."""
+
+    def __init__(self, manager, store, history_writer=None) -> None:
+        self._manager = manager
+        self._store = store
+        self._history = history_writer
+        self.last_changes = []  # for tests and logging
+
+    def write(self, result: ProcessedEvent) -> None:
+        changes = self._manager.record(result.event, result.scored, result.context)
+        self.last_changes = changes
+        if result.context is not None:
+            self._store.upsert_asset(result.context, result.event.project_id, result.processed_at)
+        for c in changes:
+            logger.info(
+                "finding " + c.kind,
+                extra={
+                    "finding_id": c.finding.finding_id,
+                    "rule_id": c.finding.rule_id,
+                    "status": c.finding.status.value,
+                    "risk_score": c.finding.risk_score,
+                    "event_id": c.event_id,
+                },
+            )
+        if self._history and changes:
+            self._history.write(history_rows(changes, result.processed_at))
+
+
+class BigQueryHistoryWriter:
+    def __init__(self, project_id: str, dataset: str, table: str = "findings_history") -> None:
+        from google.cloud import bigquery
+
+        self._client = bigquery.Client(project=project_id)
+        self._table = f"{project_id}.{dataset}.{table}"
+
+    def write(self, rows: list[dict]) -> None:
+        row_ids = [f"{r['finding_id']}|{r['event_id']}|{r['status']}" for r in rows]
+        errors = self._client.insert_rows_json(self._table, rows, row_ids=row_ids)
+        if errors:
+            raise RuntimeError(f"BigQuery findings_history insert failed: {errors}")

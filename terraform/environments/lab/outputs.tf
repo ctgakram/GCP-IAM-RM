@@ -39,6 +39,10 @@ output "analyzer_url" {
   value       = one(module.analyzer_service[*].uri)
 }
 
+output "inventory_scan_job" {
+  value = one(google_cloud_scheduler_job.inventory_scan[*].name)
+}
+
 output "pubsub_push_subscription" {
   value = module.pubsub.push_subscription_name
 }
