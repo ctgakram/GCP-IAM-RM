@@ -13,4 +13,7 @@ feature_flags = {
   remediation_enabled = false
   dry_run             = true
   eventarc_enabled    = true
+  # Enabling Compute Engine makes Google create a default network with SSH/RDP open to the
+  # internet and give the default compute service account Editor (see docs/deployment.md).
+  compute_api_enabled = false
 }

@@ -230,6 +230,56 @@ $env:CLOUDSDK_PYTHON = (gcloud components copy-bundled-python)
 gcloud components install cloud-firestore-emulator pubsub-emulator beta --quiet
 ```
 
+## Phase 4: security rules and current-state scan
+
+### Deploy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ProjectId <project-id> -Services ingestion,analyzer
+terraform -chdir=terraform/environments/lab apply deploy.tfplan
+```
+
+Phase 4 adds:
+- 3 Eventarc triggers for firewall changes
+  (`v1.compute.firewalls.insert|patch|update`)
+- the analyzer custom role `secmonBucketMetadataReader`
+- the `GCP_PROJECT_NUMBER` setting for both services
+- a `matched_rules` column in BigQuery `events`
+
+### Compute Engine API (opt-in)
+
+Set `compute_api_enabled = true` in `feature_flags` (`terraform.tfvars`), then plan and apply.
+**Enabling it makes Google create** a default VPC network whose firewall rules allow SSH (22)
+and RDP (3389) from `0.0.0.0/0`, and a default compute service account that holds
+`roles/editor`. These defaults produce no audit-log events. Find them with the current-state
+scan below.
+
+### Current-state scan (Cloud Asset Inventory)
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\scan_current_state.py --project <project-id> --evaluate   # read-only, local
+backend\.venv\Scripts\python.exe scripts\scan_current_state.py --project <project-id> --publish    # through the pipeline
+```
+
+Re-running on unchanged state is deduplicated by the analyzer. Scheduling the scan is a
+later phase. For now, run it after enabling APIs and before experiments.
+
+### Rule configuration
+
+Edit `backend/config/*.yaml` (see [security-rules.md](security-rules.md)), then rebuild and
+redeploy the analyzer.
+
+### Verify
+
+```powershell
+# rule matches (PowerShell 5.1: quote-free filter)
+gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayload.message:matched' --freshness=30m --limit=20
+
+# detection quality for a synthetic run
+backend\.venv\Scripts\python.exe scripts\generate_test_events.py --scenario all --publish --project <project-id>
+backend\.venv\Scripts\python.exe scripts\evaluate_detection.py --project <project-id> --since <publish time, RFC 3339>
+```
+
 ## Later phases
 
-- Phase 4: security rules and context enrichment, running inside the analyzer pipeline.
+- Phase 5: risk scoring (baseline vs context-aware), using the matches and context produced here.

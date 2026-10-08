@@ -20,6 +20,7 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | | | `roles/cloudasset.viewer` | project | Read current IAM policies and resource metadata from Cloud Asset Inventory for context enrichment. |
 | | | `roles/iam.securityReviewer` | project | Read IAM policies and service-account key metadata. This is read-only and has **no** permission to change IAM. *Approximation:* broader than strictly needed; Phase 4 will check whether a custom role with just the required `get/list` permissions is practical. |
 | | | `roles/bigquery.dataEditor` | dataset `security_monitor` only | Append to the history tables. Streaming inserts need no job permission. |
+| | | custom `secmonBucketMetadataReader` (`storage.buckets.get`, `storage.buckets.getIamPolicy`) | project | Context enrichment: bucket labels, public access prevention and IAM policy, for the STORAGE-001/002 effective-exposure checks. No access to objects. |
 | `secmon-api` | API Cloud Run service | `roles/datastore.user` | project | Read findings; write remediation approvals and finding status changes. |
 | | | `roles/bigquery.dataViewer` | dataset `security_monitor` only | Read history for trends and analytics. |
 | | | `roles/bigquery.jobUser` | project | Run the analytics queries. A query job is a project-level resource, so this cannot be scoped lower. |
@@ -61,6 +62,7 @@ until it had (see `deployment.md`).
 |---|---|
 | 2 | **Done.** `roles/run.invoker` on ingestion for `secmon-eventarc`; build permissions for `secmon-deployer` (see table) |
 | 3 | **Done.** `secmon-push` with `roles/run.invoker` on the analyzer; Pub/Sub service agent publisher/subscriber grants for dead-lettering |
-| 4 | Review `roles/iam.securityReviewer` against the rules' actual needs; add bucket-metadata read access if required for public-access-prevention checks |
+| 4 | **Done:** bucket-metadata custom role. **Still open:** narrowing `roles/iam.securityReviewer`. The analyzer doesn't call IAM APIs yet; the inventory scan runs with the operator's credentials. Revisit when the scan is scheduled under a service identity (Phase 6/10). |
+| 4 (side effect) | Enabling Compute Engine made Google grant `roles/editor` to `<number>-compute@developer.gserviceaccount.com`. The platform reports it (IAM-002). Removing it is left to the project owner, or to Phase 9 remediation. |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |
 | 9 | Narrow write permissions for the allowlisted remediation actions, for `secmon-remediation` only |

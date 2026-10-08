@@ -42,9 +42,15 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [x] Verified in lab 2026-10-08: 7/7 synthetic processed, duplicate processed once, malformed message dead-lettered after 5 attempts, real event end to end in 9.8 s (`experiments/results/2026-10-08-phase3-analyzer-pipeline/`)
 
 ## Phase 4: Rule engine
-- [ ] Rule registry and 10 rules with positive/negative tests
-- [ ] Context enricher + asset classification config
-- [ ] CIS / NIST mapping data with framework versions
+- [x] Rule engine and 10 rules (IAM-001..005, SA-001..002, STORAGE-001..002, NET-001) with positive/negative tests
+- [x] Context enricher: asset classification YAML, live bucket lookup, identity classification
+- [x] CIS GCP 3.0 / NIST SP 800-53 / NIST CSF 2.0 mappings with sources and versions (`docs/security-rules.md`)
+- [x] 11 labelled synthetic scenarios (every rule plus a negative control) and `evaluate_detection.py`
+- [x] Lab: synthetic 11/11 correct (TP 14, FP 0, FN 0); real public bucket detected (STORAGE-001, 11.1 s)
+- [x] Compute Engine enabled; audit-log blind spot for provider defaults documented
+- [x] Cloud Asset Inventory current-state scan: detected default SSH/RDP (NET-001) and compute SA Editor (IAM-002); re-scan deduplicated
+- [ ] Scheduled scan (Cloud Scheduler / Cloud Run job) under a service identity (Phase 6/10)
+- [ ] Narrow `roles/iam.securityReviewer` (when the scan runs as the analyzer)
 
 ## Phase 5: Risk scoring
 - [ ] Baseline and context-aware models, weights in config
