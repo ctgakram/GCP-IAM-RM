@@ -1,0 +1,17 @@
+# Dashboard/API authorization (brief section 27). Authentication is done by Google
+# (IAP in the cloud); this file only maps verified emails to roles.
+#
+#   admin   : read everything, change finding status (acknowledge, suppress, reopen),
+#             approve remediation (Phase 9)
+#   viewer  : read-only
+#
+# Anyone authenticated by IAP but not listed here is refused (403).
+# Note: this is access to the monitoring tool, a different concept from
+# identities.yaml (which identities count as internal when scoring IAM risk).
+
+admins:
+  - akramul.net@gmail.com      # lab project owner
+  - akram.haider@brac.net
+  - eshkul.next@gmail.com
+
+viewers: []

@@ -33,13 +33,16 @@ class FindingStore(Protocol):
 
     def by_resource(self, resource: str) -> list[Finding]: ...
 
-    def list(
-        self, status: list[FindingStatus] | None = None, limit: int = 500
-    ) -> list[Finding]: ...
-
     def upsert_asset(
         self, context: ResourceContext, project: str | None, seen: datetime
     ) -> None: ...
+
+    def list_assets(self) -> list[dict]: ...
+
+    # Defined last: inside the class body the name `list` shadows the builtin afterwards.
+    def list(
+        self, status: list[FindingStatus] | None = None, limit: int = 500
+    ) -> list[Finding]: ...
 
 
 class InMemoryFindingStore:
@@ -69,6 +72,9 @@ class InMemoryFindingStore:
     def upsert_asset(self, context, project, seen):
         with self._lock:
             self.assets[asset_id(context.resource_name)] = _asset_doc(context, project, seen)
+
+    def list_assets(self):
+        return list(self.assets.values())
 
 
 def _asset_doc(context: ResourceContext, project: str | None, seen: datetime) -> dict:
@@ -133,3 +139,6 @@ class FirestoreFindingStore:
         self._assets.document(asset_id(context.resource_name)).set(
             _asset_doc(context, project, seen), merge=True
         )
+
+    def list_assets(self):
+        return [d.to_dict() for d in self._assets.stream()]

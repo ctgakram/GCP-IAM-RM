@@ -1,14 +1,29 @@
-"""Dashboard REST API.
+"""Dashboard REST API (brief section 26). OpenAPI docs at /api/docs.
 
-Phase 0: ``GET /api/health`` plus OpenAPI docs at ``/api/docs``.
-Phase 7 adds the findings, events, identities, resources, rules, risk,
-remediation and analytics endpoints listed in brief section 26.
+Read endpoints need an authenticated user with a role (api/auth.py). Endpoints that change
+state need the admin role. Data comes from Firestore (findings, assets) and BigQuery
+(events, history, analytics) in the lab, or from the built-in demo dataset offline.
 """
 
-from fastapi.middleware.cors import CORSMiddleware
+from datetime import UTC, datetime
+from functools import lru_cache
+from typing import Annotated, Literal
 
+from fastapi import Depends, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from analytics.source import AnalyticsSource, BigQueryAnalytics, DemoAnalytics
+from api.auth import User, current_user, require_admin
+from api.views import finding_summary, identities, resources, summary
 from common.app import create_service_app
 from common.config import get_settings
+from findings.lifecycle import InvalidTransition, check_transition
+from models.enums import FindingStatus, Severity
+from models.findings import StatusChange
+from repositories.findings import FindingStore, FirestoreFindingStore
+from risk.config import load_risk_model
+from rules.config import load_platform_config
 
 app = create_service_app(
     service="api",
@@ -22,5 +37,303 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
     allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Goog-Iap-Jwt-Assertion"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Cache-Control", "no-store")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
+# --- data sources ------------------------------------------------------------------------------
+
+
+def _use_demo() -> bool:
+    s = get_settings()
+    return s.api_data_source == "demo" or (s.api_data_source == "auto" and s.app_env == "local")
+
+
+@lru_cache
+def _demo():
+    from demo.seed import build_demo_dataset
+
+    return build_demo_dataset()
+
+
+@lru_cache
+def _firestore() -> FirestoreFindingStore:
+    s = get_settings()
+    return FirestoreFindingStore(s.gcp_project_id, s.firestore_database)
+
+
+@lru_cache
+def _bigquery() -> BigQueryAnalytics:
+    s = get_settings()
+    return BigQueryAnalytics(s.gcp_project_id, s.bigquery_dataset)
+
+
+def get_store() -> FindingStore:
+    return _demo().store if _use_demo() else _firestore()
+
+
+def get_analytics() -> AnalyticsSource:
+    if _use_demo():
+        d = _demo()
+        return DemoAnalytics(d.events, d.history, d.risk)
+    return _bigquery()
+
+
+Store = Annotated[FindingStore, Depends(get_store)]
+Analytics = Annotated[AnalyticsSource, Depends(get_analytics)]
+AnyUser = Annotated[User, Depends(current_user)]
+Admin = Annotated[User, Depends(require_admin)]
+IncludeSynthetic = Annotated[bool, Query(description="include synthetic/demo data")]
+
+
+def _findings(store: FindingStore, include_synthetic: bool):
+    return [f for f in store.list(limit=2000) if include_synthetic or not f.synthetic]
+
+
+# --- identity ----------------------------------------------------------------------------------
+
+
+@app.get("/api/me", tags=["auth"])
+def me(user: AnyUser) -> dict:
+    s = get_settings()
+    return {
+        "email": user.email,
+        "role": user.role,
+        "data_source": "demo" if _use_demo() else "gcp",
+        "remediation_enabled": s.remediation_enabled,
+        "dry_run": s.dry_run,
+    }
+
+
+# --- findings ----------------------------------------------------------------------------------
+
+
+@app.get("/api/findings", tags=["findings"])
+def list_findings(
+    user: AnyUser,
+    store: Store,
+    status: Annotated[list[FindingStatus] | None, Query()] = None,
+    severity: Annotated[list[Severity] | None, Query()] = None,
+    rule_id: str | None = None,
+    open_only: bool = False,
+    include_synthetic: IncludeSynthetic = True,
+    sort: Literal["risk", "recent", "baseline"] = "risk",
+    limit: Annotated[int, Query(ge=1, le=1000)] = 200,
+) -> list[dict]:
+    items = _findings(store, include_synthetic)
+    if status:
+        items = [f for f in items if f.status in status]
+    if severity:
+        items = [f for f in items if f.severity in severity]
+    if rule_id:
+        items = [f for f in items if f.rule_id == rule_id]
+    if open_only:
+        from api.views import is_open
+
+        items = [f for f in items if is_open(f)]
+    key = {
+        "risk": lambda f: (-f.risk_score, f.finding_id),
+        "baseline": lambda f: (-(f.baseline_score or 0), f.finding_id),
+        "recent": lambda f: (-f.last_seen.timestamp(), f.finding_id),
+    }[sort]
+    return [finding_summary(f) for f in sorted(items, key=key)[:limit]]
+
+
+@app.get("/api/findings/{finding_id}", tags=["findings"])
+def get_finding(finding_id: str, user: AnyUser, store: Store) -> dict:
+    finding = store.get(finding_id)
+    if finding is None:
+        raise HTTPException(status_code=404, detail="finding not found")
+    return finding.model_dump(mode="json")
+
+
+class StatusUpdate(BaseModel):
+    status: Literal["ACKNOWLEDGED", "SUPPRESSED", "OPEN", "REMEDIATION_PENDING"]
+    note: str = Field(default="", max_length=500)
+
+
+@app.post("/api/findings/{finding_id}/status", tags=["findings"])
+def update_finding_status(finding_id: str, body: StatusUpdate, user: Admin, store: Store) -> dict:
+    """Manual lifecycle transitions (admin only). RESOLVED/REOPENED are set by the system."""
+    target = FindingStatus(body.status)
+    error: list[str] = []
+
+    def update(existing):
+        error.clear()
+        if existing is None:
+            error.append("not_found")
+            return None
+        try:
+            check_transition(existing.status, target)
+        except InvalidTransition as exc:
+            error.append(str(exc))
+            return existing
+        return existing.model_copy(
+            update={
+                "status": target,
+                "status_history": [
+                    *existing.status_history,
+                    StatusChange(
+                        status=target, at=datetime.now(UTC), by=user.email, note=body.note
+                    ),
+                ],
+            }
+        )
+
+    _, after = store.apply(finding_id, update)
+    if error and error[0] == "not_found":
+        raise HTTPException(status_code=404, detail="finding not found")
+    if error:
+        raise HTTPException(status_code=409, detail=error[0])
+    return finding_summary(after)
+
+
+# --- aggregations ------------------------------------------------------------------------------
+
+
+@app.get("/api/identities", tags=["views"])
+def list_identities(
+    user: AnyUser, store: Store, include_synthetic: IncludeSynthetic = True
+) -> list[dict]:
+    return identities(_findings(store, include_synthetic))
+
+
+@app.get("/api/resources", tags=["views"])
+def list_resources(
+    user: AnyUser, store: Store, include_synthetic: IncludeSynthetic = True
+) -> list[dict]:
+    findings = _findings(store, include_synthetic)
+    assets = store.list_assets()
+    if not include_synthetic:
+        real = {f.resource for f in findings}
+        assets = [a for a in assets if a["resource"] in real]
+    return resources(findings, assets)
+
+
+@app.get("/api/risk/summary", tags=["risk"])
+def risk_summary(user: AnyUser, store: Store, include_synthetic: IncludeSynthetic = True) -> dict:
+    return summary(_findings(store, include_synthetic))
+
+
+@app.get("/api/risk/trends", tags=["risk"])
+def risk_trends(
+    user: AnyUser,
+    analytics: Analytics,
+    days: Annotated[int, Query(ge=1, le=90)] = 14,
+    include_synthetic: IncludeSynthetic = True,
+) -> list[dict]:
+    return analytics.risk_trend(days, include_synthetic)
+
+
+# --- events, rules, remediation, analytics -----------------------------------------------------
+
+
+@app.get("/api/events", tags=["events"])
+def list_events(
+    user: AnyUser,
+    analytics: Analytics,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    include_synthetic: IncludeSynthetic = True,
+) -> list[dict]:
+    return analytics.recent_events(limit, include_synthetic)
+
+
+def _rule(rule_id: str, meta, mappings, open_count: int) -> dict:
+    return {
+        "rule_id": rule_id,
+        "name": meta.name,
+        "static_severity": meta.severity,
+        "equivalent_scc_detector": meta.scc_detector,
+        "remediation_guidance": meta.remediation_guidance,
+        "framework_mappings": [m.model_dump() for m in mappings.mappings_for(rule_id)],
+        "open_findings": open_count,
+    }
+
+
+@app.get("/api/rules", tags=["rules"])
+def list_rules(user: AnyUser, store: Store) -> list[dict]:
+    mappings = load_platform_config(get_settings().config_dir).mappings
+    from api.views import is_open
+
+    open_counts: dict[str, int] = {}
+    for f in store.list(limit=2000):
+        if is_open(f):
+            open_counts[f.rule_id] = open_counts.get(f.rule_id, 0) + 1
+    return [
+        _rule(rid, meta, mappings, open_counts.get(rid, 0)) for rid, meta in mappings.rules.items()
+    ]
+
+
+@app.get("/api/rules/{rule_id}", tags=["rules"])
+def get_rule(rule_id: str, user: AnyUser, store: Store) -> dict:
+    mappings = load_platform_config(get_settings().config_dir).mappings
+    meta = mappings.rules.get(rule_id)
+    if meta is None:
+        raise HTTPException(status_code=404, detail="rule not found")
+    from api.views import is_open
+
+    count = sum(1 for f in store.list(limit=2000) if f.rule_id == rule_id and is_open(f))
+    return _rule(rule_id, meta, mappings, count)
+
+
+@app.get("/api/remediations", tags=["remediation"])
+def list_remediations(user: AnyUser) -> list[dict]:
+    return []  # Phase 9: policy-controlled remediation records
+
+
+@app.post("/api/remediations/{remediation_id}/approve", tags=["remediation"])
+def approve_remediation(remediation_id: str, user: Admin) -> dict:
+    raise HTTPException(status_code=501, detail="controlled remediation is implemented in Phase 9")
+
+
+@app.get("/api/analytics/latency", tags=["analytics"])
+def analytics_latency(
+    user: AnyUser, analytics: Analytics, days: Annotated[int, Query(ge=1, le=90)] = 7
+) -> dict:
+    return analytics.latency(days)
+
+
+@app.get("/api/analytics/accuracy", tags=["analytics"])
+def analytics_accuracy(
+    user: AnyUser,
+    analytics: Analytics,
+    days: Annotated[int, Query(ge=1, le=90)] = 7,
+    since: Annotated[
+        datetime | None,
+        Query(description="only events processed at/after this time (e.g. a rule deployment)"),
+    ] = None,
+) -> dict:
+    """Detection quality on labelled synthetic scenarios. Note: events processed before the
+    evaluated rules were deployed count as misses; use `since` to exclude them."""
+    return analytics.accuracy(days, since.astimezone(UTC).isoformat() if since else None)
+
+
+@app.get("/api/settings", tags=["settings"])
+def platform_settings(user: AnyUser) -> dict:
+    """Read-only view of the configuration that drives detection and scoring."""
+    s = get_settings()
+    cfg = load_platform_config(s.config_dir)
+    model = load_risk_model(s.config_dir)
+    return {
+        "risk_model": {
+            "version": model.model_version,
+            "weights": model.weights,
+            "baseline_scores": model.baseline_scores,
+        },
+        "severity_thresholds": s.severity_thresholds.model_dump(),
+        "service_account_key_max_age_days": s.service_account_key_max_age_days,
+        "internal_identities": cfg.identities.model_dump(),
+        "asset_defaults": cfg.assets.defaults,
+        "network_policy": cfg.rules.network.model_dump(),
+        "remediation": {"enabled": s.remediation_enabled, "dry_run": s.dry_run},
+        "data_source": "demo" if _use_demo() else "gcp",
+    }

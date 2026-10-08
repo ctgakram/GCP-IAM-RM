@@ -68,6 +68,14 @@ class Settings(BaseSettings):
 
     cors_allowed_origins: str = "http://localhost:3000"
 
+    # API authentication (api/auth.py). "iap" in the cloud; "local" only on a laptop.
+    auth_mode: Literal["iap", "local"] = "iap"
+    iap_audience: str = ""  # /projects/<number>/locations/<region>/services/<dashboard>
+    local_user_email: str = "akramul.net@gmail.com"
+    # API data source: "auto" = Firestore/BigQuery in lab mode, built-in demo data in local
+    # mode; "demo" forces demo data; "gcp" forces Firestore/BigQuery (e.g. laptop -> lab).
+    api_data_source: Literal["auto", "demo", "gcp"] = "auto"
+
     @model_validator(mode="after")
     def _validate(self) -> "Settings":
         # Constructing the thresholds model enforces their ordering and range.
