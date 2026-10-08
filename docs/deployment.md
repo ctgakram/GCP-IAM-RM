@@ -280,6 +280,58 @@ backend\.venv\Scripts\python.exe scripts\generate_test_events.py --scenario all 
 backend\.venv\Scripts\python.exe scripts\evaluate_detection.py --project <project-id> --since <publish time, RFC 3339>
 ```
 
+## Phase 5: risk scoring
+
+Deployed with the analyzer image (no new infrastructure). Every rule match is scored with the
+baseline and the context-aware model. Both scores go to BigQuery `risk_history`. Model
+configuration: `backend/config/risk_model.yaml` (see [risk-model.md](risk-model.md)).
+
+## Phase 6: findings, lifecycle and scheduled scan
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ProjectId <project-id> -Services analyzer
+terraform -chdir=terraform/environments/lab apply deploy.tfplan
+```
+
+Phase 6 adds:
+- the Cloud Scheduler API
+- the `secmon-scheduler` identity, with invoker rights on the analyzer only
+- the scheduled job `secmon-inventory-scan` (hourly, `inventory_scan_schedule`)
+- the `fw-delete` trigger
+- analyzer request timeout 300 s and `INVENTORY_EPOCH`
+
+| Store | Content |
+|---|---|
+| Firestore `findings` | one document per finding: status, history, scores, explanation, evidence, occurrences |
+| Firestore `assets` | latest context per resource seen |
+| BigQuery `findings_history` | one row per create / status change / score change |
+
+**Lifecycle:**
+- OPEN → RESOLVED happens automatically, when a binding is removed, a firewall is fixed or
+  deleted, or a current-policy snapshot no longer contains the binding.
+- A resolved finding observed again becomes REOPENED.
+- Manual transitions (acknowledge, suppress) are added with the API in Phase 7.
+
+### Run the scan now / force re-evaluation
+
+```powershell
+gcloud scheduler jobs run secmon-inventory-scan --location us-central1
+```
+
+Unchanged state is deduplicated across scans. To re-evaluate everything once (e.g. after rule
+changes), bump `inventory_epoch` in `terraform.tfvars` and apply.
+
+**First-use note:** right after the Cloud Scheduler API was enabled, manual runs executed
+about 4 minutes late. Later runs are immediate.
+
+### Inspect findings
+
+```powershell
+gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayload.message:finding' --freshness=1h --limit=20
+```
+
+Or open Firestore → `findings` in the console. Synthetic findings carry `synthetic: true`.
+
 ## Later phases
 
-- Phase 5: risk scoring (baseline vs context-aware), using the matches and context produced here.
+- Phase 7: REST API and dashboard on top of these findings.

@@ -3,9 +3,9 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 5 complete. Every detected misconfiguration gets a baseline (static) and a
-> context-aware 0–100 risk score with a per-component explanation; both are stored in
-> BigQuery for comparison.** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 6 complete. Detected misconfigurations are persistent findings with a
+> lifecycle (open → resolved → reopened, automatically from real changes), both risk scores
+> and an explanation; an hourly current-state scan runs automatically.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview

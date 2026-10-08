@@ -31,6 +31,7 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | `secmon-eventarc` | Eventarc triggers | `roles/eventarc.eventReceiver` | project | Required for an Eventarc trigger's identity to receive events. |
 | | | `roles/run.invoker` | service `secmon-ingestion` only | Deliver events to the ingestion service. This is the **only** identity allowed to call it. |
 
+| `secmon-scheduler` | Cloud Scheduler job `secmon-inventory-scan` | `roles/run.invoker` | service `secmon-analyzer` only | Call `POST /scan` hourly. No other roles. The scan runs as the analyzer identity, which uses its existing `roles/cloudasset.viewer`. |
 | `secmon-push` | Identity in Pub/Sub's push OIDC token | `roles/run.invoker` | service `secmon-analyzer` only | Deliver events to the analyzer. This is the **only** identity allowed to call it. No other roles. |
 | Pub/Sub service agent (Google-managed) | Dead-lettering | `roles/pubsub.publisher` | topic `security-events-dead-letter` only | Move undeliverable messages to the dead-letter topic (required by Pub/Sub). |
 | | | `roles/pubsub.subscriber` | subscription `security-events-analyzer` only | Acknowledge dead-lettered messages on the source subscription (required by Pub/Sub). |
@@ -64,5 +65,6 @@ until it had (see `deployment.md`).
 | 3 | **Done.** `secmon-push` with `roles/run.invoker` on the analyzer; Pub/Sub service agent publisher/subscriber grants for dead-lettering |
 | 4 | **Done:** bucket-metadata custom role. **Still open:** narrowing `roles/iam.securityReviewer`. The analyzer doesn't call IAM APIs yet; the inventory scan runs with the operator's credentials. Revisit when the scan is scheduled under a service identity (Phase 6/10). |
 | 4 (side effect) | Enabling Compute Engine made Google grant `roles/editor` to `<number>-compute@developer.gserviceaccount.com`. The platform reports it (IAM-002). Removing it is left to the project owner, or to Phase 9 remediation. |
+| 6 | **Done.** `secmon-scheduler` with `roles/run.invoker` on the analyzer. Note: Cloud Run IAM is per service, not per path, so `secmon-push` could also call `/scan` and `secmon-scheduler` could call `/`. Both are internal identities and both endpoints are idempotent, so this is accepted. Path-level checks could be added in Phase 11. |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |
 | 9 | Narrow write permissions for the allowlisted remediation actions, for `secmon-remediation` only |

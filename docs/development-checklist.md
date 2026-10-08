@@ -62,8 +62,13 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Decide on the STORAGE-002 under-rating (read exposure of sensitive data) → evaluate refinements in Phase 12
 
 ## Phase 6: Persistence
-- [ ] Firestore repositories, finding lifecycle
-- [ ] BigQuery history tables (partitioned, expiring)
+- [x] Firestore `findings` + `assets`; transactional, idempotent upserts (`repositories/findings.py`)
+- [x] Lifecycle: 7 states, allowed transitions, auto-resolve (removed binding / snapshot / firewall fix or delete), REOPENED
+- [x] BigQuery `findings_history` (partitioned, 90-day expiry; created in Phase 1)
+- [x] Scheduled inventory scan: Cloud Scheduler hourly → analyzer `/scan`
+- [x] Tests: 219 unit tests, 6 emulator integration tests (incl. Firestore finding round trip)
+- [x] Lab: scan created 5 real findings; real STORAGE-001 lifecycle OPEN → RESOLVED → REOPENED → RESOLVED recorded; 14 synthetic findings
+- [ ] Auto-resolve for deleted service-account keys (add `DeleteServiceAccountKey` trigger)
 
 ## Phase 7: API & dashboard
 - [ ] REST endpoints + OpenAPI
