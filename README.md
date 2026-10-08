@@ -3,7 +3,7 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 0 (skeleton).** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 1 complete (GCP foundation deployed to the lab project).** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview
@@ -128,8 +128,17 @@ Optional full local stack: `docker compose up --build` from the repository root.
 
 ## GCP setup and deployment
 
-Added in Phase 1 (Terraform foundation) and Phase 2 (deployment). Use a
-**dedicated lab project only**. Instructions will be in `docs/deployment.md`.
+Use a **dedicated lab project only**. Step-by-step instructions, including what gets
+created and how to destroy it, are in [docs/deployment.md](docs/deployment.md). In short:
+
+```powershell
+gcloud auth login
+gcloud auth application-default login
+powershell -ExecutionPolicy Bypass -File scripts\setup_gcp.ps1 -ProjectId <project-id> -Region us-central1
+terraform -chdir=terraform/environments/lab apply lab.tfplan
+```
+
+The service identities and their permissions are documented in [docs/iam.md](docs/iam.md).
 
 ## Safety defaults
 
@@ -156,6 +165,8 @@ git-ignored.
 - [Implementation plan](docs/implementation-plan.md)
 - [Development checklist](docs/development-checklist.md)
 - [Decision log](docs/decisions.md)
+- [Deployment](docs/deployment.md)
+- [IAM](docs/iam.md)
 
 ## Licence
 

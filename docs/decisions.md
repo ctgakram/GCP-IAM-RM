@@ -16,4 +16,8 @@ Short records of decisions and assumptions, so they can be cited in the thesis a
 | D10 | Google Cloud SDKs added only in the phase that first needs them | Minimal dependencies (brief §53). | Accepted |
 | D11 | Frontend: Next.js App Router + Tailwind v4 + Vitest; no ESLint in Phase 0 | Minimal toolchain; linting can be added in Phase 11. | Accepted |
 | D12 | Terraform local state in Phase 0; optional GCS backend documented in Phase 1 | No bucket exists before the lab is bootstrapped. | Accepted |
+| D14 | APIs use `deletion_policy = "ABANDON"`; Firestore uses `deletion_policy = "DELETE"` | Destroy shouldn't disable APIs other things may rely on. The provider's Firestore default (ABANDON) would silently leave lab data behind. | Accepted |
+| D15 | Separate `secmon-api` identity, in addition to the four identities in the brief | The API needs BigQuery query rights; the analyzer and remediation don't. Keeps each identity minimal. | Accepted |
+| D16 | Images built with Cloud Build (API enabled in Phase 1) | No local Docker on the development machine; Cloud Build needs no local daemon. | Accepted |
+| D17 | Analyzer uses `roles/iam.securityReviewer` | Read-only and sufficient for policy/key inspection. **Approximation:** broader than needed; revisit with a custom role in Phase 4. | Accepted (to review) |
 | D13 | Synthetic events carry `source=SYNTHETIC`, and findings from them carry `synthetic=true` | Demo/experiment data must never be confused with real events (brief §56). | Accepted |

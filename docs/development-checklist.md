@@ -14,17 +14,18 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [x] All 4 backend services start locally and `/health` (`/api/health`) returns OK with dry-run on
 - [x] Frontend `npm install`, `typecheck`, `test` (9 passed), `build` pass (Node 24.19.0, Next 15.5)
 - [x] Dashboard serves all routes locally (`npm start`, port 3000); security headers present
-- [ ] `terraform fmt -check` + `terraform validate` pass: needs Terraform >= 1.6 (moved to Phase 1)
+- [x] `terraform fmt -check` + `terraform validate` pass (done in Phase 1)
 - [ ] Docker Compose stack: needs Docker Desktop (optional)
-- [ ] git repository initialised and first commit made: needs git
+- [x] git repository initialised and first commit made
 
 ## Phase 1: Terraform & GCP foundation
-- [ ] Lab project ID and region supplied
-- [ ] Provider version pinned after checking current release
-- [ ] apis, iam, artifact-registry, pubsub (+DLQ), firestore, bigquery modules
-- [ ] `docs/iam.md` (every role + justification)
-- [ ] `scripts/setup_gcp.sh`, `scripts/destroy_lab.sh`, `docs/deployment.md`
-- [ ] `terraform apply` verified in lab; destroy verified
+- [x] Lab project ID and region supplied (`mcs-capstone-511004`, `us-central1`)
+- [x] Provider version pinned after checking current release (hashicorp/google 8.6.0, lock file covers Windows/Linux/macOS)
+- [x] apis, iam, artifact-registry, pubsub (+DLQ), firestore, bigquery modules
+- [x] `docs/iam.md` (every role + justification)
+- [x] `scripts/setup_gcp.{ps1,sh}`, `scripts/destroy_lab.{ps1,sh}`, `docs/deployment.md`
+- [x] `terraform apply` verified in lab: 41 resources created 2026-10-08, independently confirmed with gcloud/bq, follow-up plan shows no drift
+- [ ] `destroy_lab` exercised end-to-end (deferred: would delete the working lab; run before final submission or when tearing down)
 
 ## Phase 2: Event ingestion
 - [ ] Audit-log CloudEvent → NormalizedSecurityEvent parser (+ tests with recorded sample payloads)
