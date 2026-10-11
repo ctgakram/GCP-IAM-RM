@@ -1,0 +1,9 @@
+# Builds the dashboard image. Invoked by scripts/deploy.ps1 / deploy.sh (service "dashboard").
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+images:
+  - "${_IMAGE}"
+options:
+  # Required when the build runs as a user-specified service account.
+  logging: CLOUD_LOGGING_ONLY

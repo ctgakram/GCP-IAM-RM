@@ -58,13 +58,21 @@ if (Test-Path $imagesFile) {
 foreach ($service in $Services) {
     $image = "${repo}/${service}:${tag}"
     Write-Host "==> Building $image with Cloud Build (as $deployer)"
-    gcloud builds submit (Join-Path $repoRoot "backend") `
+    # "dashboard" is the Next.js frontend; everything else is a backend service.
+    if ($service -eq "dashboard") {
+        $source = Join-Path $repoRoot "frontend"
+        $substitutions = "_IMAGE=$image"
+    } else {
+        $source = Join-Path $repoRoot "backend"
+        $substitutions = "_SERVICE=$service,_IMAGE=$image"
+    }
+    gcloud builds submit $source `
         --project $ProjectId `
         --region $Region `
-        --config (Join-Path $repoRoot "backend/cloudbuild.yaml") `
+        --config (Join-Path $source "cloudbuild.yaml") `
         --service-account "projects/$ProjectId/serviceAccounts/$deployer" `
         --gcs-source-staging-dir "gs://$bucket/source" `
-        --substitutions "_SERVICE=$service,_IMAGE=$image"
+        --substitutions $substitutions
     Assert-LastExit "Cloud Build for $service"
 
     $digest = gcloud artifacts docker images describe $image --project $ProjectId "--format=value(image_summary.digest)"

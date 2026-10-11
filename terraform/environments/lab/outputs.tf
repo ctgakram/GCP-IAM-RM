@@ -39,6 +39,15 @@ output "analyzer_url" {
   value       = one(module.analyzer_service[*].uri)
 }
 
+output "dashboard_url" {
+  description = "Dashboard (behind IAP: sign in with an account listed in dashboard_users)."
+  value       = one(module.dashboard_service[*].uri)
+}
+
+output "api_url" {
+  value = one(module.api_service[*].uri)
+}
+
 output "inventory_scan_job" {
   value = one(google_cloud_scheduler_job.inventory_scan[*].name)
 }

@@ -12,6 +12,9 @@ resource "google_cloud_run_v2_service" "this" {
   ingress             = var.ingress
   labels              = var.labels
   deletion_protection = false
+  # Identity-Aware Proxy directly on the service (no load balancer). Users then need
+  # roles/iap.httpsResourceAccessor; the IAP service agent needs run.invoker.
+  iap_enabled = var.iap_enabled
 
   template {
     service_account                  = var.service_account_email

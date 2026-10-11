@@ -31,6 +31,7 @@ locals {
     "eventarc.googleapis.com",
     "storage.googleapis.com",
     "cloudscheduler.googleapis.com", # Phase 6: scheduled current-state scan
+    "iap.googleapis.com",            # Phase 7b: Identity-Aware Proxy for the dashboard
   ]
 
   # Compute Engine is enabled separately (feature_flags.compute_api_enabled), so that the
@@ -257,4 +258,77 @@ resource "google_cloud_scheduler_job" "inventory_scan" {
   }
 
   depends_on = [module.apis]
+}
+
+# ---------------------------------------------------------------------------
+# Phase 7b: dashboard (behind IAP) and API
+#
+#   browser --IAP (Google login, roles/iap.httpsResourceAccessor)--> dashboard
+#   dashboard --ID token (secmon-dashboard) + forwarded IAP JWT--> API
+#   API: verifies the IAP JWT (audience = dashboard) and applies access.yaml roles
+#
+# The API uses ingress ALL because Cloud Run -> Cloud Run calls over run.app URLs are not
+# "internal" traffic; it is still IAM-protected (only secmon-dashboard may invoke it).
+# ---------------------------------------------------------------------------
+
+locals {
+  api_image       = lookup(var.images, "api", null)
+  dashboard_image = lookup(var.images, "dashboard", null)
+  web_enabled     = local.api_image != null && local.dashboard_image != null
+  iap_audience    = "/projects/${data.google_project.this.number}/locations/${var.region}/services/${var.service_names.dashboard}"
+}
+
+module "api_service" {
+  source = "../../modules/cloud-run"
+  count  = local.web_enabled ? 1 : 0
+
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.api
+  image                 = local.api_image
+  service_account_email = module.iam.emails["api"]
+  ingress               = "INGRESS_TRAFFIC_ALL"
+  env = merge(local.service_env, {
+    AUTH_MODE    = "iap"
+    IAP_AUDIENCE = local.iap_audience
+  })
+  labels = local.common_labels
+  invoker_members = {
+    dashboard = module.iam.members["dashboard"]
+  }
+}
+
+module "dashboard_service" {
+  source = "../../modules/cloud-run"
+  count  = local.web_enabled ? 1 : 0
+
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.dashboard
+  image                 = local.dashboard_image
+  service_account_email = module.iam.emails["dashboard"]
+  ingress               = "INGRESS_TRAFFIC_ALL"
+  iap_enabled           = true
+  env = {
+    API_BASE_URL = module.api_service[0].uri
+    API_AUDIENCE = module.api_service[0].uri
+  }
+  labels = local.common_labels
+  invoker_members = {
+    # IAP forwards authenticated users' requests as its service agent.
+    iap = "serviceAccount:service-${data.google_project.this.number}@gcp-sa-iap.iam.gserviceaccount.com"
+  }
+
+  depends_on = [module.apis]
+}
+
+# Who may pass IAP. Roles inside the application come from backend/config/access.yaml.
+resource "google_iap_web_cloud_run_service_iam_member" "dashboard_users" {
+  for_each = local.web_enabled ? toset(var.dashboard_users) : toset([])
+
+  project                = var.project_id
+  location               = var.region
+  cloud_run_service_name = module.dashboard_service[0].name
+  role                   = "roles/iap.httpsResourceAccessor"
+  member                 = "user:${each.value}"
 }

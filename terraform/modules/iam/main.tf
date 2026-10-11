@@ -39,6 +39,10 @@ locals {
       display_name = "SecMon scheduler"
       description  = "Identity Cloud Scheduler uses to call the analyzer's inventory scan endpoint."
     }
+    dashboard = {
+      display_name = "SecMon dashboard"
+      description  = "Runtime identity of the Next.js dashboard; may only invoke the API service."
+    }
   }
 
   project_roles = {

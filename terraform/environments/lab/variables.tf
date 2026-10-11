@@ -72,6 +72,12 @@ variable "pubsub_max_delivery_attempts" {
   default     = 5
 }
 
+variable "dashboard_users" {
+  description = "Google accounts allowed through IAP to the dashboard (app roles: config/access.yaml)."
+  type        = list(string)
+  default     = ["akramul.net@gmail.com", "akram.haider@brac.net", "eshkul.next@gmail.com"]
+}
+
 variable "inventory_scan_schedule" {
   description = "Cron schedule (UTC) of the Cloud Asset Inventory current-state scan."
   type        = string

@@ -35,6 +35,12 @@ variable "ingress" {
   default     = "INGRESS_TRAFFIC_INTERNAL_ONLY"
 }
 
+variable "iap_enabled" {
+  description = "Put Identity-Aware Proxy in front of the service (user-facing services only)."
+  type        = bool
+  default     = false
+}
+
 variable "invoker_members" {
   description = "Members granted roles/run.invoker on this service, keyed by a stable name."
   type        = map(string)

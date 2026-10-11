@@ -1,0 +1,7 @@
+# Files not uploaded to Cloud Build (gcloud builds submit).
+.gcloudignore
+node_modules/
+.next/
+.env
+.env.local
+*.tsbuildinfo
