@@ -369,18 +369,43 @@ Planned design:
 - **Identity:** the dashboard calls the API with its own ID token (`API_AUDIENCE`) and forwards
   the user's IAP JWT. The API verifies it with `IAP_AUDIENCE` and applies `access.yaml`.
 
-**Manual prerequisite.** The lab project has no organization, so Google requires a **custom
-OAuth client** for IAP (Cloud Run IAP documentation). The project owner creates it once in the
-console:
-1. Google Auth Platform → Branding: app name, support email. Audience: **External**, and add
-   the team's emails as test users.
-2. Clients → Create client → Web application. Note the client ID and secret.
-3. Give both to the deployment as Terraform variables; they are never committed.
+**Deploy (done 2026-10-11):**
+
+```powershell
+gcloud beta services identity create --service=iap.googleapis.com --project <project-id>   # once
+powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -ProjectId <project-id> -Services api,dashboard
+terraform -chdir=terraform/environments/lab apply deploy.tfplan
+terraform -chdir=terraform/environments/lab output dashboard_url
+```
+
+This creates:
+- `secmon-api`: IAM-protected, ingress ALL, only `secmon-dashboard` may invoke it.
+  `AUTH_MODE=iap`, `IAP_AUDIENCE` = the dashboard.
+- `secmon-dashboard`: `iap_enabled = true`, only the IAP service agent may invoke it.
+- `roles/iap.httpsResourceAccessor` for every account in `dashboard_users`.
+
+The API uses ingress ALL because Cloud Run → Cloud Run calls over `run.app` URLs don't count
+as internal traffic. It stays protected by IAM (verified: anonymous 403; a valid Google token
+without an IAP identity gets 401 from the application).
+
+**One-time manual step: OAuth consent for IAP.** The project has no organization, so IAP needs
+an OAuth client. When it's configured from the console, IAP creates the client automatically
+and no secret has to be handled. Until this is done the dashboard URL returns **502**.
+
+1. Console → **Cloud Run** → `secmon-dashboard` → **Security** tab.
+2. Under Identity-Aware Proxy, click **Edit policy**, then **Configure** in IAP.
+3. Set up the consent screen:
+   - App name e.g. "SecMon Dashboard"
+   - Your email as user support email and developer contact
+   - Audience: **External**
+4. Choose **Auto generate credentials** (the alternative is to enter your own client ID and
+   secret).
+5. Google Auth Platform → **Audience** → **Test users**: add every account in
+   `dashboard_users`. While the app is in "Testing", only test users can sign in.
+6. Open `dashboard_url` and sign in with one of those accounts.
 
 Console menu names change over time. If these differ, follow "Configure IAP for Cloud Run →
 custom OAuth client" in the Cloud Run documentation.
-
-Until then the dashboard is used locally, as above.
 
 ## Later phases
 

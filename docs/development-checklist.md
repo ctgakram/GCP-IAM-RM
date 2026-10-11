@@ -76,7 +76,8 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [x] Demo data via the real pipeline: 3 critical / 5 high / 8 medium; LOW = 0 (not reachable with ctx-1.0, reported)
 - [x] Auth: IAP JWT verification + admin/viewer roles; local developer mode refused on Cloud Run
 - [x] Tests: 235 backend unit tests (16 API), frontend typecheck + build; all pages verified against real lab data
-- [ ] 7b: cloud deployment of dashboard + API behind IAP (needs the OAuth client from the project owner)
+- [x] 7b: `secmon-api` + `secmon-dashboard` (IAP) deployed; API verified IAM-protected (anonymous 403; token without IAP identity 401)
+- [ ] 7b: OAuth consent configured by the project owner (console, one-time) → sign-in verified end to end
 
 ## Phase 8: Alerting
 - [ ] Email + Slack providers, thresholds, grouping/dedup
