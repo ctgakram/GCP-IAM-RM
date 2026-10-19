@@ -407,6 +407,29 @@ and no secret has to be handled. Until this is done the dashboard URL returns **
 Console menu names change over time. If these differ, follow "Configure IAP for Cloud Run →
 custom OAuth client" in the Cloud Run documentation.
 
+**What actually worked in this lab (2026-10-19).** The console "auto generate" flow did not
+attach a client, so a custom client was used:
+1. Google Auth Platform → Clients → Create client → **Web application**.
+2. Authorized redirect URI:
+   `https://iap.googleapis.com/v1/oauth/clientIds/<CLIENT_ID>:handleRedirect`.
+   Copy the full client ID; a one-character typo here breaks sign-in.
+3. Download the client JSON.
+4. Attach it to the dashboard service without the secret appearing anywhere. The secret goes
+   into a temporary YAML file that is deleted right after:
+   ```
+   access_settings:
+     oauth_settings:
+       client_id: "<CLIENT_ID>"
+       client_secret: "<SECRET>"
+   ```
+   `gcloud iap settings set iap_settings.yaml --project <id> --resource-type=cloud-run --service=secmon-dashboard --region=us-central1`
+5. Verify: an anonymous request gets `302` to `accounts.google.com`. IAP stores only
+   `clientSecretSha256`.
+6. Delete the downloaded JSON afterwards.
+
+The OAuth client and IAP settings are **not** managed by Terraform. Re-creating the dashboard
+service requires repeating step 4.
+
 ## Later phases
 
 - Phase 8: email and Slack alerting.
