@@ -3,9 +3,9 @@
 **A Context-Aware Risk Scoring Framework for Real-Time Detection and Controlled Automated
 Remediation of GCP IAM Misconfigurations.** Master of Cyber Security capstone project.
 
-> **Status: Phase 7 complete (locally). The dashboard and REST API show live findings, the
-> "Why this score?" explanation, identities, resources, events and research analytics.
-> Start it with `.\scripts\start_local.ps1`.** See [docs/development-checklist.md](docs/development-checklist.md)
+> **Status: Phase 8 complete. Critical/high findings raise alerts (log channel until Slack or
+> email is configured), medium ones go to a daily digest. The dashboard runs locally:
+> `.\scripts\start_local.ps1`.** See [docs/development-checklist.md](docs/development-checklist.md)
 > for what is implemented and verified.
 
 ## Overview

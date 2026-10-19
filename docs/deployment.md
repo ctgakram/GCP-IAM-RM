@@ -430,6 +430,69 @@ attach a client, so a custom client was used:
 The OAuth client and IAP settings are **not** managed by Terraform. Re-creating the dashboard
 service requires repeating step 4.
 
+## Phase 8: alerting
+
+### What is deployed
+
+| Piece | Purpose |
+|---|---|
+| Alert Manager (in the analyzer) | Applies `backend/config/alerting.yaml`. CRITICAL/HIGH: immediate. MEDIUM: daily digest. LOW: dashboard only. Cooldown 6 h per finding; one message per event; max 20/h per channel |
+| Secret Manager `secmon-alert-slack-webhook`, `secmon-alert-smtp-password` | Channel secrets. **Created empty**; only the analyzer can read them |
+| Cloud Scheduler `secmon-alert-digest` | `POST /alerts/digest` daily at 08:00 Asia/Dhaka |
+| Firestore `alerts`, `alert_claims`, `alert_cooldown`, `alert_rate`, `alert_digest` | Alert records and storm-prevention state |
+| BigQuery `alert_history` | Every outcome (SENT / LOGGED / QUEUED / SUPPRESSED / FAILED) with `event_time` and `sent_at`, for alert latency |
+
+With no channel enabled, alerts go to the **log channel**: recorded and timed, not delivered.
+
+### Enable Slack
+
+1. In Slack: create an app → **Incoming Webhooks** → add a webhook for the channel → copy the
+   URL (`https://hooks.slack.com/services/...`).
+2. Store it as a secret version. Paste the URL when prompted; it never goes into a file or the
+   repository:
+   ```powershell
+   Read-Host "Slack webhook URL" | gcloud secrets versions add secmon-alert-slack-webhook --data-file=- --project <project-id>
+   ```
+3. In `terraform.tfvars`:
+   ```hcl
+   alerting = {
+     slack_enabled = true
+   }
+   ```
+4. `terraform -chdir=terraform/environments/lab plan -out=a.tfplan`, then `apply a.tfplan`.
+
+### Enable email (SMTP)
+
+For Gmail, create an **app password** (Google Account → Security → 2-Step Verification → App
+passwords) and use `smtp.gmail.com`, port 587.
+
+```powershell
+Read-Host "SMTP password" | gcloud secrets versions add secmon-alert-smtp-password --data-file=- --project <project-id>
+```
+
+```hcl
+alerting = {
+  email_enabled = true
+  smtp_host     = "smtp.gmail.com"
+  smtp_port     = 587
+  smtp_username = "you@gmail.com"
+  email_from    = "you@gmail.com"
+  email_to      = "akram.haider@brac.net,eshkul.next@gmail.com"
+}
+```
+
+Enable a channel only **after** its secret has a version: Cloud Run refuses to start a revision
+that references a secret with no versions.
+
+### Verify
+
+```powershell
+gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayload.message:alert' --freshness=1h --limit=10
+gcloud scheduler jobs run secmon-alert-digest --location us-central1   # send the digest now
+```
+
+In the dashboard, a finding's page shows its alerts, and Analytics shows "event → alert sent".
+
 ## Later phases
 
-- Phase 8: email and Slack alerting.
+- Phase 9: controlled remediation.

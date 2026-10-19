@@ -80,7 +80,13 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] 7b: OAuth consent configured by the project owner (console, one-time) → sign-in verified end to end
 
 ## Phase 8: Alerting
-- [ ] Email + Slack providers, thresholds, grouping/dedup
+- [x] NotificationProvider: Slack (webhook), Email (SMTP/STARTTLS), Log; retries; secrets from Secret Manager
+- [x] Policy (`alerting.yaml`): CRITICAL/HIGH immediate, MEDIUM daily digest, LOW dashboard only
+- [x] Storm prevention: per-event grouping, 6 h cooldown, per-(event, channel) idempotency, hourly cap; outcomes recorded
+- [x] Alert records in Firestore + BigQuery; finding timeline shows alerts; Analytics shows alert latency
+- [x] Tests: 251 unit (16 alerting) + 7 emulator integration
+- [x] Lab: real public-bucket change → exactly one HIGH alert despite duplicate Eventarc delivery; alert latency 43.6 s (`experiments/results/2026-10-19-phase8-alerting/`)
+- [ ] Real Slack / email delivery (needs webhook / SMTP details from the team; then re-measure latency)
 
 ## Phase 9: Controlled remediation
 - [ ] Policy, allowlist, dry-run, approval, verification, records, rollback
