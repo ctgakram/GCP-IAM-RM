@@ -1,11 +1,17 @@
 [
   {"name": "alert_id", "type": "STRING", "mode": "REQUIRED"},
   {"name": "finding_id", "type": "STRING", "mode": "REQUIRED"},
-  {"name": "group_key", "type": "STRING", "mode": "NULLABLE", "description": "Key used to group/deduplicate alerts"},
-  {"name": "channel", "type": "STRING", "mode": "REQUIRED", "description": "email | slack"},
+  {"name": "group_key", "type": "STRING", "mode": "NULLABLE", "description": "Key used to group/deduplicate alerts (the triggering event)"},
+  {"name": "channel", "type": "STRING", "mode": "REQUIRED", "description": "email | slack | log | digest | all"},
   {"name": "severity", "type": "STRING", "mode": "REQUIRED"},
-  {"name": "status", "type": "STRING", "mode": "REQUIRED", "description": "SENT | SUPPRESSED | FAILED"},
+  {"name": "status", "type": "STRING", "mode": "REQUIRED", "description": "SENT | LOGGED | QUEUED | SUPPRESSED | FAILED"},
   {"name": "error", "type": "STRING", "mode": "NULLABLE"},
   {"name": "created_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
-  {"name": "sent_at", "type": "TIMESTAMP", "mode": "NULLABLE"}
+  {"name": "sent_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+  {"name": "reason", "type": "STRING", "mode": "NULLABLE", "description": "Why suppressed/failed/queued"},
+  {"name": "rule_id", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "event_id", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "risk_score", "type": "FLOAT", "mode": "NULLABLE"},
+  {"name": "event_time", "type": "TIMESTAMP", "mode": "NULLABLE", "description": "Time of the change that triggered the alert (alert latency = sent_at - event_time)"},
+  {"name": "synthetic", "type": "BOOLEAN", "mode": "NULLABLE"}
 ]

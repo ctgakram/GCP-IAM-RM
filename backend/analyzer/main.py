@@ -21,6 +21,9 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from alerting.manager import AlertManager, load_policy
+from alerting.providers import build_providers
+from alerting.state import FirestoreAlertStateStore, InMemoryAlertStateStore
 from analyzer.dedup import (
     ClaimResult,
     FirestoreProcessedEventStore,
@@ -106,8 +109,26 @@ def build_processor(settings: Settings) -> EventProcessor:
         history = BigQueryHistoryWriter(settings.gcp_project_id, settings.bigquery_dataset)
     else:
         sinks.append(LogOnlyEventSink())
-    sinks.append(FindingSink(FindingManager(findings), findings, history))
+    alerts = get_alert_manager()
+    sinks.append(FindingSink(FindingManager(findings), findings, history, listeners=[alerts]))
     return EventProcessor(store, sinks, enricher=enricher, rules=rules, scorer=scorer)
+
+
+@lru_cache
+def get_alert_manager() -> AlertManager:
+    settings = get_settings()
+    use_firestore = settings.app_env == "lab" or bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
+    project = settings.gcp_project_id or "local-dev-project"
+    state = (FirestoreAlertStateStore(project, settings.firestore_database) if use_firestore
+             else InMemoryAlertStateStore())
+    history = (BigQueryHistoryWriter(settings.gcp_project_id, settings.bigquery_dataset,
+                                     table="alert_history",
+                                     id_fields=("alert_id", "finding_id", "channel", "status"))
+               if settings.app_env == "lab" else None)
+    return AlertManager(
+        build_providers(settings), state,
+        load_policy(settings.config_dir, settings.alert_include_synthetic),
+        settings.dashboard_url, history_writer=history)
 
 
 def build_risk_engine(settings: Settings) -> RiskEngine:
@@ -248,6 +269,16 @@ async def run_inventory_scan(
         extra={"snapshot_events": len(events), **counts, "matched_rules": matched},
     )
     return ScanResponse(snapshot_events=len(events), matched_rules=matched, **counts)
+
+
+@app.post("/alerts/digest", tags=["alerts"])
+async def send_alert_digest(
+    alerts: Annotated[AlertManager, Depends(get_alert_manager)],
+) -> dict:
+    """Send queued MEDIUM findings as one digest (called daily by Cloud Scheduler)."""
+    result = await run_in_threadpool(alerts.send_digest)
+    logger.info("alert digest", extra=result)
+    return result
 
 
 def _ms(start: datetime | None, end: datetime | None) -> float | None:

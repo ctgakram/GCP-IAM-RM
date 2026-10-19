@@ -35,6 +35,15 @@ variable "ingress" {
   default     = "INGRESS_TRAFFIC_INTERNAL_ONLY"
 }
 
+variable "secret_env" {
+  description = "Environment variables read from Secret Manager: NAME => {secret, version}."
+  type = map(object({
+    secret  = string
+    version = string
+  }))
+  default = {}
+}
+
 variable "iap_enabled" {
   description = "Put Identity-Aware Proxy in front of the service (user-facing services only)."
   type        = bool

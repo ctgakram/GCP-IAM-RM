@@ -175,13 +175,17 @@ def history_rows(changes, recorded_at) -> list[dict]:
 
 
 class FindingSink:
-    """Runs the Finding Manager, records asset context, appends finding history."""
+    """Runs the Finding Manager, records asset context, appends finding history, and passes
+    the changes of THIS event to listeners (the Alert Manager). Changes are passed as call
+    arguments, never via shared state, so concurrent requests cannot see each other's changes.
+    """
 
-    def __init__(self, manager, store, history_writer=None) -> None:
+    def __init__(self, manager, store, history_writer=None, listeners=()) -> None:
         self._manager = manager
         self._store = store
         self._history = history_writer
-        self.last_changes = []  # for tests and logging
+        self._listeners = list(listeners)
+        self.last_changes = []  # tests only; not used for alerting
 
     def write(self, result: ProcessedEvent) -> None:
         changes = self._manager.record(result.event, result.scored, result.context)
@@ -201,17 +205,29 @@ class FindingSink:
             )
         if self._history and changes:
             self._history.write(history_rows(changes, result.processed_at))
+        for listener in self._listeners:
+            listener.on_changes(result.event, changes)
 
 
 class BigQueryHistoryWriter:
-    def __init__(self, project_id: str, dataset: str, table: str = "findings_history") -> None:
+    """Streaming insert of history rows; `id_fields` build the best-effort dedup row ID."""
+
+    def __init__(
+        self,
+        project_id: str,
+        dataset: str,
+        table: str = "findings_history",
+        id_fields: tuple[str, ...] = ("finding_id", "event_id", "status"),
+    ) -> None:
         from google.cloud import bigquery
 
         self._client = bigquery.Client(project=project_id)
         self._table = f"{project_id}.{dataset}.{table}"
+        self._name = table
+        self._id_fields = id_fields
 
     def write(self, rows: list[dict]) -> None:
-        row_ids = [f"{r['finding_id']}|{r['event_id']}|{r['status']}" for r in rows]
+        row_ids = ["|".join(str(r.get(k)) for k in self._id_fields) for r in rows]
         errors = self._client.insert_rows_json(self._table, rows, row_ids=row_ids)
         if errors:
-            raise RuntimeError(f"BigQuery findings_history insert failed: {errors}")
+            raise RuntimeError(f"BigQuery {self._name} insert failed: {errors}")

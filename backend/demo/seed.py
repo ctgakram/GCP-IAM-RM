@@ -14,9 +14,12 @@ findings carry synthetic=true and can never be confused with real ones.
 """
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
+from alerting.manager import AlertManager, load_policy
+from alerting.providers import LogProvider
+from alerting.state import InMemoryAlertStateStore
 from analyzer.dedup import InMemoryProcessedEventStore
 from analyzer.processor import EventProcessor
 from analyzer.sinks import FindingSink, InMemoryEventSink, risk_rows
@@ -43,6 +46,7 @@ class DemoDataset:
     risk: list[dict]  # rows as in BigQuery `risk_history`
     history: list[dict]  # rows as in BigQuery `findings_history`
     selected_events: list[NormalizedSecurityEvent]
+    alert_state: InMemoryAlertStateStore = field(default_factory=InMemoryAlertStateStore)
     achieved: dict[str, int] = field(default_factory=dict)
     shortfall: dict[str, int] = field(default_factory=dict)
 
@@ -189,9 +193,18 @@ def build_demo_dataset(project: str = "secmon-demo", now: datetime | None = None
 
     # 2. Run the selected events through the full pipeline into an in-memory store.
     store, events, history = InMemoryFindingStore(), InMemoryEventSink(), _Collector()
+    # Demo alerts go to the log channel only; synthetic findings alert in the demo so the
+    # dashboard can show the alert step of the timeline.
+    alert_state = InMemoryAlertStateStore()
+    alerts = AlertManager(
+        [LogProvider()],
+        alert_state,
+        replace(load_policy(settings.config_dir), include_synthetic=True),
+        "http://localhost:3000",
+    )
     processor = EventProcessor(
         InMemoryProcessedEventStore(),
-        [events, FindingSink(FindingManager(store), store, history)],
+        [events, FindingSink(FindingManager(store), store, history, listeners=[alerts])],
         enricher=enricher,
         rules=rules,
         scorer=risk,
@@ -206,7 +219,7 @@ def build_demo_dataset(project: str = "secmon-demo", now: datetime | None = None
         s.value: TARGET[s] - achieved[s.value] for s in TARGET if achieved[s.value] < TARGET[s]
     }
     return DemoDataset(
-        store, events.rows, risk_out, history.rows, picked, dict(achieved), shortfall
+        store, events.rows, risk_out, history.rows, picked, alert_state, dict(achieved), shortfall
     )
 
 

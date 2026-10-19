@@ -1,0 +1,20 @@
+# Alerting policy (brief section 18). Channels and secrets come from environment variables
+# (see .env.example); this file only decides WHAT is alerted and how storms are prevented.
+
+# Which finding changes can trigger an alert.
+notify_on: [created, reopened]
+
+# Severity -> handling. Severities not listed are shown on the dashboard only.
+immediate_severities: [CRITICAL, HIGH]
+digest_severities: [MEDIUM]
+
+# Storm prevention
+cooldown_minutes: 360               # the same finding alerts at most once per 6 h
+max_alerts_per_hour_per_channel: 20 # hard cap per channel; excess alerts are recorded as SUPPRESSED
+
+# Synthetic (demo/experiment) findings normally do not alert. Experiments that measure alert
+# latency with synthetic events set ALERT_INCLUDE_SYNTHETIC=true instead of editing this file.
+include_synthetic: false
+
+# Top contributors from the risk explanation included in each alert.
+explanation_lines: 3

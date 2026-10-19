@@ -68,6 +68,18 @@ class Settings(BaseSettings):
 
     cors_allowed_origins: str = "http://localhost:3000"
 
+    # Alerting channels (alerting/). A channel is active only when fully configured; with no
+    # channel configured, alerts go to the log channel (recorded, not delivered).
+    dashboard_url: str = "http://localhost:3000"
+    alert_include_synthetic: bool | None = None  # overrides alerting.yaml when set
+    alert_slack_webhook_url: str = ""  # secret (Secret Manager in the cloud)
+    alert_smtp_host: str = ""
+    alert_smtp_port: int = 587
+    alert_smtp_username: str = ""
+    alert_smtp_password: str = ""  # secret (Secret Manager in the cloud)
+    alert_email_from: str = ""
+    alert_email_to: str = ""  # comma-separated
+
     # API authentication (api/auth.py). "iap" in the cloud; "local" only on a laptop.
     auth_mode: Literal["iap", "local"] = "iap"
     iap_audience: str = ""  # /projects/<number>/locations/<region>/services/<dashboard>

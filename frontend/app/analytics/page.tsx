@@ -11,6 +11,14 @@ const SOURCE_LABELS: Record<string, string> = {
   AUDIT_LOG: "Real audit-log events",
   ASSET_INVENTORY: "Inventory snapshots",
   SYNTHETIC: "Synthetic (published straight to Pub/Sub)",
+  ALERTS: "Alerts on real findings",
+  ALERTS_SYNTHETIC: "Alerts on synthetic findings",
+};
+
+const MEASURE_LABELS: Record<string, string> = {
+  ingestion: "event → ingestion",
+  end_to_end: "event → analyzer done",
+  event_to_alert: "event → alert sent",
 };
 
 export default async function AnalyticsPage({ searchParams }: Props) {
@@ -54,7 +62,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
               Object.entries(measures).map(([measure, s]) => (
                 <tr key={source + measure}>
                   <Td className="text-xs font-medium">{SOURCE_LABELS[source] ?? source}</Td>
-                  <Td className="text-xs">{measure === "ingestion" ? "event → ingestion" : "event → analyzer done"}</Td>
+                  <Td className="text-xs">{MEASURE_LABELS[measure] ?? measure}</Td>
                   <Td className="tabular-nums">{s.n}</Td>
                   {[s.min, s.median, s.mean, s.p95, s.max].map((v, i) => <Td key={i} className="tabular-nums">{fmtMs(v)}</Td>)}
                 </tr>

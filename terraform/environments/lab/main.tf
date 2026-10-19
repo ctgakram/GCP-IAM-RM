@@ -32,6 +32,7 @@ locals {
     "storage.googleapis.com",
     "cloudscheduler.googleapis.com", # Phase 6: scheduled current-state scan
     "iap.googleapis.com",            # Phase 7b: Identity-Aware Proxy for the dashboard
+    "secretmanager.googleapis.com",  # Phase 8: alert channel secrets
   ]
 
   # Compute Engine is enabled separately (feature_flags.compute_api_enabled), so that the
@@ -223,7 +224,8 @@ module "analyzer_service" {
   name                    = var.service_names.analyzer
   image                   = local.analyzer_image
   service_account_email   = module.iam.emails["analyzer"]
-  env                     = merge(local.service_env, { INVENTORY_EPOCH = var.inventory_epoch })
+  env                     = merge(local.service_env, { INVENTORY_EPOCH = var.inventory_epoch }, local.alert_env)
+  secret_env              = local.alert_secret_env
   labels                  = local.common_labels
   request_timeout_seconds = 300 # the inventory scan processes all snapshots in one request
   invoker_members = {
@@ -331,4 +333,93 @@ resource "google_iap_web_cloud_run_service_iam_member" "dashboard_users" {
   cloud_run_service_name = module.dashboard_service[0].name
   role                   = "roles/iap.httpsResourceAccessor"
   member                 = "user:${each.value}"
+}
+
+# ---------------------------------------------------------------------------
+# Phase 8: alerting
+#
+# Secret containers are always created; their VALUES are added by the project owner with
+#   gcloud secrets versions add <secret> --data-file=-
+# and a channel is only wired into the analyzer when it is enabled in var.alerting
+# (Cloud Run refuses to start with a reference to a secret that has no version).
+# With no channel enabled the analyzer uses the log channel.
+# ---------------------------------------------------------------------------
+
+locals {
+  alert_secrets = {
+    slack_webhook = "secmon-alert-slack-webhook"
+    smtp_password = "secmon-alert-smtp-password"
+  }
+
+  alert_env = merge(
+    {
+      DASHBOARD_URL           = var.alerting.dashboard_url
+      ALERT_INCLUDE_SYNTHETIC = tostring(var.alerting.include_synthetic)
+    },
+    var.alerting.email_enabled ? {
+      ALERT_SMTP_HOST     = var.alerting.smtp_host
+      ALERT_SMTP_PORT     = tostring(var.alerting.smtp_port)
+      ALERT_SMTP_USERNAME = var.alerting.smtp_username
+      ALERT_EMAIL_FROM    = var.alerting.email_from
+      ALERT_EMAIL_TO      = var.alerting.email_to
+    } : {},
+  )
+
+  alert_secret_env = merge(
+    var.alerting.slack_enabled ? {
+      ALERT_SLACK_WEBHOOK_URL = { secret = local.alert_secrets.slack_webhook, version = "latest" }
+    } : {},
+    var.alerting.email_enabled ? {
+      ALERT_SMTP_PASSWORD = { secret = local.alert_secrets.smtp_password, version = "latest" }
+    } : {},
+  )
+}
+
+resource "google_secret_manager_secret" "alerting" {
+  for_each = local.alert_secrets
+
+  project             = var.project_id
+  secret_id           = each.value
+  labels              = local.common_labels
+  deletion_protection = false
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [module.apis]
+}
+
+# Only the analyzer (which sends alerts) may read the channel secrets.
+resource "google_secret_manager_secret_iam_member" "analyzer_alerting" {
+  for_each = local.alert_secrets
+
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.alerting[each.key].secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = module.iam.members["analyzer"]
+}
+
+# Daily digest of MEDIUM findings (brief: "Medium -> optional digest").
+resource "google_cloud_scheduler_job" "alert_digest" {
+  count = local.analyzer_image == null ? 0 : 1
+
+  project          = var.project_id
+  region           = var.region
+  name             = "secmon-alert-digest"
+  description      = "Daily digest of MEDIUM findings through the analyzer."
+  schedule         = var.alerting.digest_schedule
+  time_zone        = var.alerting.digest_time_zone
+  attempt_deadline = "120s"
+
+  http_target {
+    uri         = "${module.analyzer_service[0].uri}/alerts/digest"
+    http_method = "POST"
+    oidc_token {
+      service_account_email = module.iam.emails["scheduler"]
+      audience              = module.analyzer_service[0].uri
+    }
+  }
+
+  depends_on = [module.apis]
 }

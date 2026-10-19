@@ -25,6 +25,8 @@ def _latency_from_rows(rows: list[dict]) -> dict:
             by_source[src]["ingestion"].append(r["ingestion_ms"])
         if r.get("end_to_end_ms") is not None:
             by_source[src]["end_to_end"].append(r["end_to_end_ms"])
+        if r.get("alert_ms") is not None:
+            by_source[src]["event_to_alert"].append(r["alert_ms"])
     return {
         src: {metric: summarize(values) for metric, values in metrics.items()}
         for src, metrics in by_source.items()
@@ -113,7 +115,14 @@ class BigQueryAnalytics:
             FROM {self._ds}.events
             WHERE event_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL @d DAY)
               AND processed_at IS NOT NULL"""  # noqa: S608
-        return _latency_from_rows(self._query(sql, d=days))
+        alerts = f"""
+            SELECT IF(synthetic, 'ALERTS_SYNTHETIC', 'ALERTS') AS source,
+                   TIMESTAMP_DIFF(sent_at, event_time, MILLISECOND) AS alert_ms
+            FROM {self._ds}.alert_history
+            WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL @d DAY)
+              AND status IN ('SENT', 'LOGGED') AND sent_at IS NOT NULL
+              AND event_time IS NOT NULL"""  # noqa: S608
+        return _latency_from_rows(self._query(sql, d=days) + self._query(alerts, d=days))
 
     def accuracy(self, days, since=None):
         # `since` excludes events processed before the rules being evaluated were deployed.
@@ -128,10 +137,17 @@ class BigQueryAnalytics:
 class DemoAnalytics:
     """Offline analytics over the demo dataset (local development, no GCP)."""
 
-    def __init__(self, events: list[dict], history: list[dict], risk: list[dict]) -> None:
+    def __init__(
+        self,
+        events: list[dict],
+        history: list[dict],
+        risk: list[dict],
+        alerts: list[dict] | None = None,
+    ) -> None:
         self._events = events
         self._history = history
         self._risk = risk
+        self._alerts = alerts or []
 
     def recent_events(self, limit, include_synthetic):
         rows = [e for e in self._events if include_synthetic or e["source"] != "SYNTHETIC"]
@@ -180,6 +196,13 @@ class DemoAnalytics:
                     * 1000,
                 }
             )
+        for a in self._alerts:
+            if a.get("sent_at") and a.get("event_time"):
+                delta = datetime.fromisoformat(a["sent_at"]) - datetime.fromisoformat(
+                    a["event_time"]
+                )
+                source = "ALERTS_SYNTHETIC" if a.get("synthetic") else "ALERTS"
+                rows.append({"source": source, "alert_ms": delta.total_seconds() * 1000})
         return _latency_from_rows(rows)
 
     def accuracy(self, days, since=None):

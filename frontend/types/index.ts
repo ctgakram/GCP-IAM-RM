@@ -81,6 +81,20 @@ export interface FindingDetail extends Omit<FindingSummary, "baseline_severity">
   status_history: StatusChange[];
   match_key: string;
   last_event_id: string | null;
+  alerts: AlertRecord[];
+}
+
+export interface AlertRecord {
+  alert_id: string;
+  finding_id: string;
+  channel: string;
+  status: "SENT" | "LOGGED" | "QUEUED" | "SUPPRESSED" | "FAILED";
+  reason: string;
+  severity: string;
+  event_id: string;
+  created_at: string;
+  sent_at: string | null;
+  synthetic: boolean;
 }
 
 export interface IdentityRow {

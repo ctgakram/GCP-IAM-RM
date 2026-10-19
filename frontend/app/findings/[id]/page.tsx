@@ -97,6 +97,26 @@ export default async function FindingDetailPage({ params }: Props) {
             </p>
           </Card>
 
+          <Card title="Alerts">
+            {f.alerts.length === 0 ? (
+              <p className="text-sm text-slate-500">No alerts for this finding (LOW severity, synthetic, or not yet alerted).</p>
+            ) : (
+              <Table head={["Time", "Channel", "Outcome", "Reason"]}>
+                {f.alerts.map((a, i) => (
+                  <tr key={i}>
+                    <Td className="whitespace-nowrap text-xs text-slate-500">{fmtDate(a.sent_at ?? a.created_at)}</Td>
+                    <Td className="text-xs">{a.channel}</Td>
+                    <Td className="text-xs font-medium">{a.status}</Td>
+                    <Td className="text-xs text-slate-500">{a.reason || "—"}</Td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+            <p className="mt-2 text-xs text-slate-400">
+              LOGGED = recorded on the log channel (no Slack/email configured). QUEUED = waiting for the daily digest.
+            </p>
+          </Card>
+
           <Card title="Evidence">
             <pre className="max-h-96 overflow-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{JSON.stringify(f.evidence, null, 2)}</pre>
           </Card>

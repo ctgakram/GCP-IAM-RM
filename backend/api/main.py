@@ -13,6 +13,7 @@ from fastapi import Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from alerting.state import AlertStateStore, FirestoreAlertStateStore
 from analytics.source import AnalyticsSource, BigQueryAnalytics, DemoAnalytics
 from api.auth import User, current_user, require_admin
 from api.views import finding_summary, identities, resources, summary
@@ -84,12 +85,24 @@ def get_store() -> FindingStore:
 def get_analytics() -> AnalyticsSource:
     if _use_demo():
         d = _demo()
-        return DemoAnalytics(d.events, d.history, d.risk)
+        return DemoAnalytics(d.events, d.history, d.risk,
+                             alerts=d.alert_state.recent_records(1000))
     return _bigquery()
+
+
+@lru_cache
+def _firestore_alerts() -> FirestoreAlertStateStore:
+    s = get_settings()
+    return FirestoreAlertStateStore(s.gcp_project_id, s.firestore_database)
+
+
+def get_alert_state() -> AlertStateStore:
+    return _demo().alert_state if _use_demo() else _firestore_alerts()
 
 
 Store = Annotated[FindingStore, Depends(get_store)]
 Analytics = Annotated[AnalyticsSource, Depends(get_analytics)]
+AlertState = Annotated[AlertStateStore, Depends(get_alert_state)]
 AnyUser = Annotated[User, Depends(current_user)]
 Admin = Annotated[User, Depends(require_admin)]
 IncludeSynthetic = Annotated[bool, Query(description="include synthetic/demo data")]
@@ -149,11 +162,23 @@ def list_findings(
 
 
 @app.get("/api/findings/{finding_id}", tags=["findings"])
-def get_finding(finding_id: str, user: AnyUser, store: Store) -> dict:
+def get_finding(finding_id: str, user: AnyUser, store: Store, alerts: AlertState) -> dict:
     finding = store.get(finding_id)
     if finding is None:
         raise HTTPException(status_code=404, detail="finding not found")
-    return finding.model_dump(mode="json")
+    return {**finding.model_dump(mode="json"), "alerts": alerts.records_for(finding_id)}
+
+
+@app.get("/api/alerts", tags=["alerts"])
+def list_alerts(
+    user: AnyUser,
+    alerts: AlertState,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    include_synthetic: IncludeSynthetic = True,
+) -> list[dict]:
+    """Alert records: SENT / LOGGED / QUEUED (digest) / SUPPRESSED / FAILED, newest first."""
+    rows = alerts.recent_records(limit)
+    return [r for r in rows if include_synthetic or not r.get("synthetic")]
 
 
 class StatusUpdate(BaseModel):

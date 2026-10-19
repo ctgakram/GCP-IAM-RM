@@ -72,6 +72,24 @@ variable "pubsub_max_delivery_attempts" {
   default     = 5
 }
 
+variable "alerting" {
+  description = "Alert channels (secrets go to Secret Manager, not here) and digest schedule."
+  type = object({
+    slack_enabled     = optional(bool, false)
+    email_enabled     = optional(bool, false)
+    smtp_host         = optional(string, "")
+    smtp_port         = optional(number, 587)
+    smtp_username     = optional(string, "")
+    email_from        = optional(string, "")
+    email_to          = optional(string, "") # comma-separated
+    dashboard_url     = optional(string, "http://localhost:3000")
+    include_synthetic = optional(bool, false)
+    digest_schedule   = optional(string, "0 8 * * *")
+    digest_time_zone  = optional(string, "Asia/Dhaka")
+  })
+  default = {}
+}
+
 variable "dashboard_users" {
   description = "Google accounts allowed through IAP to the dashboard (app roles: config/access.yaml)."
   type        = list(string)
