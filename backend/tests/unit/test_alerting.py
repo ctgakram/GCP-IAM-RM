@@ -318,5 +318,12 @@ def test_api_alerts_and_finding_detail(monkeypatch):
     assert latency["ALERTS_SYNTHETIC"]["event_to_alert"]["n"] == 8
 
 
+def test_send_test_reports_each_channel(env):
+    env["alerts"].providers = [FakeProvider("email"), FakeProvider("slack", fail=True)]
+    result = env["alerts"].send_test()
+    assert result == {"channels": {"email": "SENT", "slack": "FAILED"}}
+    assert env["alerts"].providers[0].sent[0].subject.startswith("[SecMon LOW] Test alert")
+
+
 def test_policy_dataclass_defaults():
     assert AlertPolicy().max_per_hour == 20

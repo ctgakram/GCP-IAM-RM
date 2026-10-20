@@ -467,7 +467,7 @@ For Gmail, create an **app password** (Google Account → Security → 2-Step Ve
 passwords) and use `smtp.gmail.com`, port 587.
 
 ```powershell
-Read-Host "SMTP password" | gcloud secrets versions add secmon-alert-smtp-password --data-file=- --project <project-id>
+.\scripts\set_alert_secret.ps1 -Channel email -ProjectId <project-id>   # hidden prompt, no trailing newline
 ```
 
 ```hcl
@@ -483,6 +483,11 @@ alerting = {
 
 Enable a channel only **after** its secret has a version: Cloud Run refuses to start a revision
 that references a secret with no versions.
+
+To check delivery without a real finding, `POST /alerts/test` on the analyzer sends one message
+labelled as a test through every configured channel. The analyzer has internal ingress, so call it
+from Cloud Scheduler (OIDC as `secmon-scheduler`): create a one-off job, `gcloud scheduler jobs run`
+it, then delete it. The analyzer log shows `test alert {'email': 'SENT'}` on success.
 
 ### Verify
 

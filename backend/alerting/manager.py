@@ -114,6 +114,34 @@ class AlertManager:
             rows += self._deliver(message, [f for f, _ in immediate], event, now)
         self._persist(rows)
 
+    # -- channel check (called by /alerts/test) ---------------------------------------------------
+
+    def send_test(self) -> dict:
+        now = self._clock()
+        item = AlertItem(
+            finding_id="test",
+            rule_id="TEST",
+            title="Test alert - channel check",
+            severity="LOW",
+            risk_score=0.0,
+            baseline_score=None,
+            principal=None,
+            resource="(none)",
+            environment=None,
+            contributors=["This is a test message from the GCP Security Monitor."],
+            recommended_action="No action needed.",
+            url=self._url,
+            change="test",
+            synthetic=True,
+        )
+        message = AlertMessage(
+            event_id=f"test-{now:%Y%m%d%H%M%S}",
+            method_name="channel test",
+            actor=None,
+            items=[item],
+        )
+        return {"channels": {p.channel: self._send(p, message, now)[0] for p in self.providers}}
+
     # -- digest (called by the scheduled /alerts/digest endpoint) --------------------------------
 
     def send_digest(self) -> dict:

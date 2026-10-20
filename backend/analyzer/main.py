@@ -271,6 +271,20 @@ async def run_inventory_scan(
     return ScanResponse(snapshot_events=len(events), matched_rules=matched, **counts)
 
 
+@app.post("/alerts/test", tags=["alerts"])
+async def send_test_alert(
+    alerts: Annotated[AlertManager, Depends(get_alert_manager)],
+) -> dict:
+    """Send one clearly-labelled test message through every configured channel.
+
+    Only identities with run.invoker on the analyzer can call this (Cloud Run IAM). It uses
+    no finding data and is still subject to the hourly rate limit.
+    """
+    result = await run_in_threadpool(alerts.send_test)
+    logger.info("test alert", extra=result)
+    return result
+
+
 @app.post("/alerts/digest", tags=["alerts"])
 async def send_alert_digest(
     alerts: Annotated[AlertManager, Depends(get_alert_manager)],
