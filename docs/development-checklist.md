@@ -89,7 +89,13 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Real Slack / email delivery (needs webhook / SMTP details from the team; then re-measure latency)
 
 ## Phase 9: Controlled remediation
-- [ ] Policy, allowlist, dry-run, approval, verification, records, rollback
+- [x] Policy (`remediation.yaml`): allowlisted rule → predefined action, score ≥ 50, environment, synthetic excluded, approval mandatory
+- [x] Allowlist: bucket `secmon-remtest-*` + live label `secmon-remediation=allowed`; IAM condition on the only write role
+- [x] Flow: proposal (analyzer) → dry run (remediation service) → admin approval (API) → re-check → action → verification → finding REMEDIATED → RESOLVED
+- [x] Records in Firestore `remediations` (original/intended/resulting state, who, when, success, audit trail, rollback commands) + BigQuery `remediation_history`
+- [x] Dashboard: Remediations page (approve/reject), finding detail remediation card, Settings → policy
+- [x] Tests: 268 unit (16 remediation) + 7 emulator integration
+- [x] Lab: Experiment 7 dry-run → BLOCKED; execute → VERIFIED, event → verified secure state 48.6 s (`experiments/results/2026-10-29-phase9-remediation/`); execution switched off again
 
 ## Phase 10: Testing & benchmarks
 - [ ] Integration + performance harness, metrics collection

@@ -21,7 +21,7 @@ locals {
     }
     remediation = {
       display_name = "SecMon remediation"
-      description  = "Executes predefined, allowlisted remediation actions (write permissions added in Phase 9)."
+      description  = "Executes predefined, allowlisted remediation actions (bucket IAM on secmon-remtest-* only)."
     }
     deployer = {
       display_name = "SecMon deployer"
@@ -89,4 +89,28 @@ resource "google_project_iam_member" "analyzer_bucket_metadata" {
   project = var.project_id
   role    = google_project_iam_custom_role.bucket_metadata_reader.id
   member  = google_service_account.this["analyzer"].member
+}
+
+# Phase 9: the ONLY write permission of the platform. The remediation identity may read and
+# replace the IAM policy of buckets whose name starts with var.remediation_bucket_prefix and
+# of no other bucket (IAM condition), mirroring allowed_resource_patterns in
+# backend/config/remediation.yaml. No other service holds setIamPolicy.
+resource "google_project_iam_custom_role" "bucket_iam_remediator" {
+  project     = var.project_id
+  role_id     = "secmonBucketIamRemediator"
+  title       = "SecMon bucket IAM remediator"
+  description = "Read bucket configuration and read/replace the bucket IAM policy; no object access."
+  permissions = ["storage.buckets.get", "storage.buckets.getIamPolicy", "storage.buckets.setIamPolicy"]
+}
+
+resource "google_project_iam_member" "remediation_bucket_iam" {
+  project = var.project_id
+  role    = google_project_iam_custom_role.bucket_iam_remediator.id
+  member  = google_service_account.this["remediation"].member
+
+  condition {
+    title       = "remediation-test-buckets-only"
+    description = "Only deliberately created remediation test buckets."
+    expression  = "resource.type == \"storage.googleapis.com/Bucket\" && resource.name.startsWith(\"projects/_/buckets/${var.remediation_bucket_prefix}\")"
+  }
 }

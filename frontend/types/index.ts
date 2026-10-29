@@ -82,6 +82,49 @@ export interface FindingDetail extends Omit<FindingSummary, "baseline_severity">
   match_key: string;
   last_event_id: string | null;
   alerts: AlertRecord[];
+  remediations: RemediationRecord[];
+}
+
+export type RemediationStatus =
+  | "PROPOSED"
+  | "DRY_RUNNING"
+  | "AWAITING_APPROVAL"
+  | "NOT_NEEDED"
+  | "REJECTED"
+  | "APPROVED"
+  | "EXECUTING"
+  | "VERIFIED"
+  | "BLOCKED"
+  | "FAILED";
+
+export interface RemediationRecord {
+  remediation_id: string;
+  finding_id: string;
+  rule_id: string;
+  action: string;
+  resource: string;
+  target: Record<string, unknown>;
+  status: RemediationStatus;
+  mode: "DRY_RUN" | "EXECUTE";
+  policy_checks: { check: string; passed: boolean; detail: string }[];
+  initiated_by: string;
+  approved_by: string | null;
+  approval_note: string;
+  original_state: Record<string, unknown> | null;
+  intended_state: Record<string, unknown> | null;
+  resulting_state: Record<string, unknown> | null;
+  success: boolean | null;
+  error: string | null;
+  rollback: { type: string; commands: string[] } | null;
+  event_time: string | null;
+  detected_at: string | null;
+  requested_at: string;
+  dry_run_at: string | null;
+  approved_at: string | null;
+  executed_at: string | null;
+  verified_at: string | null;
+  history: { at: string; step: string; by: string; detail: string }[];
+  synthetic: boolean;
 }
 
 export interface AlertRecord {
@@ -202,6 +245,16 @@ export interface PlatformSettings {
   internal_identities: { internal_emails: string[]; internal_domains: string[]; internal_service_account_patterns: string[] };
   asset_defaults: Record<string, string>;
   network_policy: { internet_ranges: string[]; forbidden_ports: number[] };
-  remediation: { enabled: boolean; dry_run: boolean };
+  remediation: {
+    enabled: boolean;
+    dry_run: boolean;
+    policy: {
+      require_approval: boolean;
+      require_score_at_least: number;
+      allowed_environments: string[];
+      allow_synthetic: boolean;
+      actions: Record<string, { action: string; allowed_resource_patterns: string[]; required_label: { key: string; value: string } | null }>;
+    };
+  };
   data_source: string;
 }

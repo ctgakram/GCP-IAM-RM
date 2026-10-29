@@ -24,7 +24,11 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | `secmon-api` | API Cloud Run service | `roles/datastore.user` | project | Read findings; write remediation approvals and finding status changes. |
 | | | `roles/bigquery.dataViewer` | dataset `security_monitor` only | Read history for trends and analytics. |
 | | | `roles/bigquery.jobUser` | project | Run the analytics queries. A query job is a project-level resource, so this cannot be scoped lower. |
-| `secmon-remediation` | Remediation Cloud Run service | `roles/datastore.user` | project | Write remediation records. Its narrow **write** permissions for the allowlisted actions are added in Phase 9 and go **only** to this identity. |
+| `secmon-remediation` | Remediation Cloud Run service | `roles/datastore.user` | project | Read findings, write remediation records and finding status (REMEDIATION_PENDING / REMEDIATED). |
+| `secmon-remediation` | | custom `secmonBucketIamRemediator` (`storage.buckets.get`, `getIamPolicy`, `setIamPolicy`) | project, **IAM condition** `resource.name.startsWith("projects/_/buckets/secmon-remtest-")` | The platform's only write permission: remove a public member from a remediation test bucket. No object access. |
+| `secmon-remediation` | | `roles/bigquery.dataEditor` | dataset `security_monitor` | Append `remediation_history`. |
+| `secmon-analyzer`, `secmon-api` | | `roles/pubsub.publisher` | topic `remediation-requests` | Send a remediation ID (proposal / approval). The message carries no action. |
+| `secmon-push` | | `roles/run.invoker` | service `secmon-remediation` | Push subscription `remediation-requests-remediation` (OIDC). |
 | `secmon-deployer` | Identity of Cloud Build builds | `roles/artifactregistry.writer` | repository `secmon` only | Push built images. |
 | | | `roles/storage.objectViewer` | bucket `<project>-secmon-build` only | Read the uploaded build source. |
 | | | `roles/logging.logWriter` | project | Write build logs. Builds use `CLOUD_LOGGING_ONLY`, which is required for user-specified build identities. Log writing has no narrower scope. |
@@ -67,4 +71,4 @@ until it had (see `deployment.md`).
 | 4 (side effect) | Enabling Compute Engine made Google grant `roles/editor` to `<number>-compute@developer.gserviceaccount.com`. The platform reports it (IAM-002). Removing it is left to the project owner, or to Phase 9 remediation. |
 | 6 | **Done.** `secmon-scheduler` with `roles/run.invoker` on the analyzer. Note: Cloud Run IAM is per service, not per path, so `secmon-push` could also call `/scan` and `secmon-scheduler` could call `/`. Both are internal identities and both endpoints are idempotent, so this is accepted. Path-level checks could be added in Phase 11. |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |
-| 9 | Narrow write permissions for the allowlisted remediation actions, for `secmon-remediation` only |
+| 9 | Done: conditional `secmonBucketIamRemediator` for `secmon-remediation` only (see table above) |

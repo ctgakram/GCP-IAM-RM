@@ -44,6 +44,10 @@ from common.config import Settings, get_settings
 from findings.manager import FindingManager
 from inventory.scanner import scan_project
 from models.events import NormalizedSecurityEvent
+from remediation.dispatch import LogDispatcher, PubSubDispatcher
+from remediation.policy import load_remediation_policy
+from remediation.proposer import RemediationProposer
+from remediation.store import FirestoreRemediationStore, InMemoryRemediationStore
 from repositories.findings import FirestoreFindingStore, InMemoryFindingStore
 from risk.config import load_risk_model
 from risk.engine import RiskEngine
@@ -110,8 +114,26 @@ def build_processor(settings: Settings) -> EventProcessor:
     else:
         sinks.append(LogOnlyEventSink())
     alerts = get_alert_manager()
-    sinks.append(FindingSink(FindingManager(findings), findings, history, listeners=[alerts]))
+    proposer = build_proposer(settings, project, use_firestore)
+    sinks.append(
+        FindingSink(FindingManager(findings), findings, history, listeners=[alerts, proposer])
+    )
     return EventProcessor(store, sinks, enricher=enricher, rules=rules, scorer=scorer)
+
+
+def build_proposer(settings: Settings, project: str, use_firestore: bool) -> RemediationProposer:
+    """Records remediation proposals; the analyzer can never change a resource itself."""
+    store = (
+        FirestoreRemediationStore(project, settings.firestore_database)
+        if use_firestore
+        else InMemoryRemediationStore()
+    )
+    dispatcher = (
+        PubSubDispatcher(settings.gcp_project_id, settings.remediation_topic)
+        if settings.app_env == "lab"
+        else LogDispatcher()
+    )
+    return RemediationProposer(store, load_remediation_policy(settings.config_dir), dispatcher)
 
 
 @lru_cache
@@ -119,16 +141,28 @@ def get_alert_manager() -> AlertManager:
     settings = get_settings()
     use_firestore = settings.app_env == "lab" or bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
     project = settings.gcp_project_id or "local-dev-project"
-    state = (FirestoreAlertStateStore(project, settings.firestore_database) if use_firestore
-             else InMemoryAlertStateStore())
-    history = (BigQueryHistoryWriter(settings.gcp_project_id, settings.bigquery_dataset,
-                                     table="alert_history",
-                                     id_fields=("alert_id", "finding_id", "channel", "status"))
-               if settings.app_env == "lab" else None)
+    state = (
+        FirestoreAlertStateStore(project, settings.firestore_database)
+        if use_firestore
+        else InMemoryAlertStateStore()
+    )
+    history = (
+        BigQueryHistoryWriter(
+            settings.gcp_project_id,
+            settings.bigquery_dataset,
+            table="alert_history",
+            id_fields=("alert_id", "finding_id", "channel", "status"),
+        )
+        if settings.app_env == "lab"
+        else None
+    )
     return AlertManager(
-        build_providers(settings), state,
+        build_providers(settings),
+        state,
         load_policy(settings.config_dir, settings.alert_include_synthetic),
-        settings.dashboard_url, history_writer=history)
+        settings.dashboard_url,
+        history_writer=history,
+    )
 
 
 def build_risk_engine(settings: Settings) -> RiskEngine:

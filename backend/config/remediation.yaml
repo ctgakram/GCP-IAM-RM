@@ -1,0 +1,37 @@
+# Controlled remediation policy (brief sections 3, 19 and 43).
+#
+#   Event -> Rule -> Finding -> Risk threshold -> Remediation policy -> Allowlist
+#         -> Authorization (admin approval) -> Predefined action -> Verification
+#
+# Two switches outside this file must ALSO allow execution (environment variables, set by
+# Terraform feature_flags): REMEDIATION_ENABLED=true and DRY_RUN=false. Defaults are
+# disabled / dry-run. With either switch off, approved remediations are recorded as BLOCKED
+# and nothing is changed.
+#
+# An incoming event never chooses the action: actions are looked up by rule ID below, and
+# their parameters come from the stored finding, re-validated against the live resource.
+
+# Human approval is always required. The loader rejects any other value.
+require_approval: true
+
+# Findings below this context-aware score are never proposed (HIGH band and above; see
+# docs/decisions.md D66 for why not 80).
+require_score_at_least: 50
+
+# Decision 2026-10-08: the lab project is run as production, so "production" must be listed
+# for any remediation to be possible. Safety comes from the resource allowlist below (only
+# deliberately created test resources) plus mandatory approval.
+allowed_environments: [production, development, lab]
+
+# Synthetic findings describe resources that do not exist; they are never proposed.
+allow_synthetic: false
+
+# rule ID -> predefined action. Only these rules can ever be remediated.
+actions:
+  STORAGE-001:
+    action: storage.remove_public_member
+    # Bucket names that may be changed. The remediation identity's IAM permission carries
+    # the same restriction (an IAM condition), so a policy mistake cannot widen it.
+    allowed_resource_patterns: ["secmon-remtest-*"]
+    # Label that must be present on the LIVE bucket (checked at dry-run and execution).
+    required_label: { key: secmon-remediation, value: allowed }

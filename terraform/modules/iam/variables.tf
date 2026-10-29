@@ -8,3 +8,9 @@ variable "name_prefix" {
   type        = string
   default     = "secmon"
 }
+
+variable "remediation_bucket_prefix" {
+  description = "Bucket-name prefix the remediation identity may change (must match remediation.yaml)."
+  type        = string
+  default     = "secmon-remtest-"
+}

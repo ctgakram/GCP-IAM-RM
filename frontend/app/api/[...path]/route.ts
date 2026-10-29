@@ -6,7 +6,7 @@ import { NextRequest } from "next/server";
 
 import { apiFetch } from "@/lib/server-api";
 
-const ALLOWED = /^(findings(\/[A-Za-z0-9._-]+(\/status)?)?|me|remediations\/[A-Za-z0-9._-]+\/approve)$/;
+const ALLOWED = /^(findings(\/[A-Za-z0-9._-]+(\/status)?)?|me|remediations\/rem-[0-9a-f]{24}\/(approve|reject))$/;
 
 async function forward(req: NextRequest, path: string[]) {
   const joined = path.join("/");

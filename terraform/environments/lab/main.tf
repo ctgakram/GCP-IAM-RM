@@ -116,7 +116,8 @@ module "bigquery" {
   partition_expiration_days = var.bigquery_partition_expiration_days
   labels                    = local.common_labels
   editor_members = {
-    analyzer = module.iam.members["analyzer"]
+    analyzer    = module.iam.members["analyzer"]
+    remediation = module.iam.members["remediation"] # remediation_history
   }
   viewer_members = {
     api = module.iam.members["api"]
@@ -420,6 +421,61 @@ resource "google_cloud_scheduler_job" "alert_digest" {
       audience              = module.analyzer_service[0].uri
     }
   }
+
+  depends_on = [module.apis]
+}
+
+# ---------------------------------------------------------------------------
+# Phase 9: controlled remediation
+#
+#   analyzer (proposal) --remediation-requests--> remediation service (dry run)
+#   admin approval (API) --remediation-requests--> remediation service (execute + verify)
+#
+# Messages carry only a remediation ID. The remediation service is the only identity with
+# a write permission (bucket IAM, restricted by an IAM condition to secmon-remtest-*), and
+# it executes only when feature_flags.remediation_enabled = true AND dry_run = false.
+# ---------------------------------------------------------------------------
+
+locals {
+  remediation_image = lookup(var.images, "remediation", null)
+}
+
+module "remediation_service" {
+  source = "../../modules/cloud-run"
+  count  = local.remediation_image == null ? 0 : 1
+
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.remediation
+  image                 = local.remediation_image
+  service_account_email = module.iam.emails["remediation"]
+  env                   = local.service_env
+  labels                = local.common_labels
+  max_instances         = 2
+  invoker_members = {
+    push = module.iam.members["push"]
+  }
+}
+
+module "remediation_pubsub" {
+  source                  = "../../modules/pubsub"
+  project_id              = var.project_id
+  topic_name              = "remediation-requests"
+  dead_letter_topic_name  = "remediation-requests-dead-letter"
+  create_tap_subscription = false
+  project_number          = data.google_project.this.number
+  labels                  = local.common_labels
+  publisher_members = {
+    analyzer = module.iam.members["analyzer"] # proposals (dry run)
+    api      = module.iam.members["api"]      # approvals (cloud API)
+  }
+
+  create_push_subscription   = local.remediation_image != null
+  push_subscription_suffix   = "remediation"
+  push_endpoint              = local.remediation_image != null ? "${module.remediation_service[0].uri}/" : null
+  push_audience              = local.remediation_image != null ? module.remediation_service[0].uri : null
+  push_service_account_email = module.iam.emails["push"]
+  max_delivery_attempts      = var.pubsub_max_delivery_attempts
 
   depends_on = [module.apis]
 }

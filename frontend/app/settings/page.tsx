@@ -47,6 +47,23 @@ export default async function SettingsPage() {
           <p className="mt-2 text-sm">Default environment: {s.asset_defaults.environment} · default sensitivity: {s.asset_defaults.sensitivity}</p>
           <p className="mt-2 text-sm">Data source: {s.data_source}</p>
         </Card>
+
+        <Card title="Remediation policy">
+          <ul className="space-y-1 text-sm">
+            <li>Admin approval: <strong>{s.remediation.policy.require_approval ? "always required" : "—"}</strong></li>
+            <li>Minimum risk score: <strong>{s.remediation.policy.require_score_at_least}</strong></li>
+            <li>Environments: {s.remediation.policy.allowed_environments.join(", ")}</li>
+            <li>Synthetic findings: {s.remediation.policy.allow_synthetic ? "allowed (demo)" : "never"}</li>
+          </ul>
+          <ul className="mt-3 space-y-1 text-xs text-slate-600">
+            {Object.entries(s.remediation.policy.actions).map(([rule, a]) => (
+              <li key={rule}>
+                <strong>{rule}</strong> → <code>{a.action}</code> on {a.allowed_resource_patterns.join(", ")}
+                {a.required_label && <> with label <code>{a.required_label.key}={a.required_label.value}</code></>}
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
     </>
   );

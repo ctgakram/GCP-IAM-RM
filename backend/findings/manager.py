@@ -38,7 +38,9 @@ BINDING_RULES = (
     "STORAGE-001",
     "STORAGE-002",
 )
-_RESOLVABLE = OPEN_STATES | {FindingStatus.SUPPRESSED}
+# REMEDIATED is included: the audit log (or next scan) of a remediation independently
+# confirms the misconfiguration is gone, which closes the finding as RESOLVED.
+_RESOLVABLE = OPEN_STATES | {FindingStatus.SUPPRESSED, FindingStatus.REMEDIATED}
 
 ChangeKind = Literal["created", "reopened", "rescored", "resolved"]
 

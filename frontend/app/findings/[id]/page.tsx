@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { FindingActions } from "@/components/FindingActions";
+import { RemediationDetail } from "@/components/RemediationDetail";
 import { Card, ErrorBox, SeverityBadge, StatusBadge, SyntheticBadge, Table, Td } from "@/components/ui";
 import { COMPONENT_LABELS, fmtDate, fmtScore } from "@/lib/format";
 import { ApiError, apiGet } from "@/lib/server-api";
@@ -117,6 +118,17 @@ export default async function FindingDetailPage({ params }: Props) {
             </p>
           </Card>
 
+          {f.remediations.length > 0 && (
+            <Card title="Remediation">
+              <div className="space-y-6">
+                {f.remediations.map((r) => (
+                  <RemediationDetail key={r.remediation_id} r={r} showFinding={false}
+                    isAdmin={me.role === "admin"} canExecute={me.remediation_enabled && !me.dry_run} />
+                ))}
+              </div>
+            </Card>
+          )}
+
           <Card title="Evidence">
             <pre className="max-h-96 overflow-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{JSON.stringify(f.evidence, null, 2)}</pre>
           </Card>
@@ -147,8 +159,13 @@ export default async function FindingDetailPage({ params }: Props) {
           <Card title="Recommended remediation">
             <p className="text-sm text-slate-700">{f.recommended_action || "—"}</p>
             <p className="mt-3 text-xs text-slate-500">
-              Automated remediation: {f.remediation_supported ? "supported for this rule (Phase 9, policy-controlled, dry-run by default)" : "not supported"}.
-              Status: not started.
+              Controlled remediation:{" "}
+              {f.remediations.length > 0
+                ? `${f.remediations.length} record(s), latest ${f.remediations[0].status} (details below)`
+                : f.remediation_supported
+                  ? "not proposed (the rule, resource, score or environment is not allowlisted by the remediation policy)"
+                  : "not supported for this rule"}
+              .
             </p>
           </Card>
 

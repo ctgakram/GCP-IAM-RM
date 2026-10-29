@@ -147,9 +147,14 @@ def test_rules_events_trends_analytics_settings(local):
     assert local.get("/api/analytics/accuracy").json()["events_evaluated"] == 0  # demo, unlabelled
     settings = local.get("/api/settings").json()
     assert settings["risk_model"]["weights"]["privilege_severity"] == 0.3
-    assert settings["remediation"] == {"enabled": False, "dry_run": True}
-    assert local.get("/api/remediations").json() == []
-    assert local.post("/api/remediations/x/approve").status_code == 501
+    assert {k: settings["remediation"][k] for k in ("enabled", "dry_run")} == {
+        "enabled": False,
+        "dry_run": True,
+    }
+    assert settings["remediation"]["policy"]["require_approval"] is True
+    records = local.get("/api/remediations").json()  # demo: real proposer + dry run
+    assert records and all(r["rule_id"] == "STORAGE-001" and r["synthetic"] for r in records)
+    assert local.post("/api/remediations/x/approve").status_code == 404
 
 
 def test_openapi_lists_brief_endpoints(local):

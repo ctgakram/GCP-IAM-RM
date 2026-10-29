@@ -27,6 +27,12 @@ from common.config import Settings
 from findings.manager import FindingManager
 from models.enums import Severity
 from models.events import NormalizedSecurityEvent
+from remediation.actions import BucketState, InMemoryBucketIam
+from remediation.dispatch import InlineDispatcher
+from remediation.engine import RemediationEngine
+from remediation.policy import ActionPolicy, RequiredLabel, bucket_name, load_remediation_policy
+from remediation.proposer import RemediationProposer
+from remediation.store import InMemoryRemediationStore
 from repositories.findings import InMemoryFindingStore
 from risk.config import load_risk_model
 from risk.engine import RiskEngine
@@ -49,6 +55,8 @@ class DemoDataset:
     alert_state: InMemoryAlertStateStore = field(default_factory=InMemoryAlertStateStore)
     achieved: dict[str, int] = field(default_factory=dict)
     shortfall: dict[str, int] = field(default_factory=dict)
+    remediations: InMemoryRemediationStore = field(default_factory=InMemoryRemediationStore)
+    remediation_engine: RemediationEngine | None = None
 
 
 def _grant(base, eid, when, resource, role, member, actor=None):
@@ -202,9 +210,10 @@ def build_demo_dataset(project: str = "secmon-demo", now: datetime | None = None
         replace(load_policy(settings.config_dir), include_synthetic=True),
         "http://localhost:3000",
     )
+    remediations, engine, proposer = _demo_remediation(settings, store, picked)
     processor = EventProcessor(
         InMemoryProcessedEventStore(),
-        [events, FindingSink(FindingManager(store), store, history, listeners=[alerts])],
+        [events, FindingSink(FindingManager(store), store, history, listeners=[alerts, proposer])],
         enricher=enricher,
         rules=rules,
         scorer=risk,
@@ -219,8 +228,59 @@ def build_demo_dataset(project: str = "secmon-demo", now: datetime | None = None
         s.value: TARGET[s] - achieved[s.value] for s in TARGET if achieved[s.value] < TARGET[s]
     }
     return DemoDataset(
-        store, events.rows, risk_out, history.rows, picked, alert_state, dict(achieved), shortfall
+        store,
+        events.rows,
+        risk_out,
+        history.rows,
+        picked,
+        alert_state,
+        dict(achieved),
+        shortfall,
+        remediations,
+        engine,
     )
+
+
+def _demo_remediation(settings: Settings, store: InMemoryFindingStore, picked):
+    """Offline remediation: the real proposer and engine against in-memory buckets.
+
+    DEMO-ONLY policy: synthetic findings are allowed and the demo's `*-test` buckets are
+    allowlisted (the lab policy allows neither). Execution follows the same switches as the
+    lab (REMEDIATION_ENABLED / DRY_RUN), so by default an approval ends as BLOCKED.
+    """
+    base = load_remediation_policy(settings.config_dir)
+    label = RequiredLabel(key="secmon-remediation", value="allowed")
+    policy = base.model_copy(
+        update={
+            "allow_synthetic": True,
+            "actions": {
+                "STORAGE-001": ActionPolicy(
+                    action="storage.remove_public_member",
+                    allowed_resource_patterns=["*-test"],
+                    required_label=label,
+                )
+            },
+        }
+    )
+    buckets = InMemoryBucketIam()
+    for e in picked:
+        name = bucket_name(e.resource_name)
+        if name and name.endswith("-test"):
+            deltas = (e.after_state or {}).get("binding_deltas") or []
+            buckets.buckets[name] = BucketState(
+                {label.key: label.value},
+                [{"role": d["role"], "members": [d["member"]]} for d in deltas],
+                "1",
+            )
+    remediations = InMemoryRemediationStore()
+    from api.auth import load_access
+
+    admins = {e for e, r in load_access(settings.config_dir).items() if r == "admin"}
+    engine = RemediationEngine(
+        remediations, store, policy, buckets, settings.remediation_can_execute, admins
+    )
+    proposer = RemediationProposer(remediations, policy, InlineDispatcher(engine))
+    return remediations, engine, proposer
 
 
 class _Collector:

@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     # Remediation safety switches -- disabled / dry-run by default (brief section 3).
     remediation_enabled: bool = False
     dry_run: bool = True
+    remediation_topic: str = "remediation-requests"
 
     risk_threshold_medium: float = 25
     risk_threshold_high: float = 50

@@ -22,6 +22,10 @@ from common.config import get_settings
 from findings.lifecycle import InvalidTransition, check_transition
 from models.enums import FindingStatus, Severity
 from models.findings import StatusChange
+from remediation.dispatch import REMEDIATION_ID, Dispatcher, InlineDispatcher, PubSubDispatcher
+from remediation.models import AuditEntry, RemediationRecord, RemediationStatus
+from remediation.policy import RemediationPolicy, evaluate, load_remediation_policy
+from remediation.store import FirestoreRemediationStore, RemediationStore
 from repositories.findings import FindingStore, FirestoreFindingStore
 from risk.config import load_risk_model
 from rules.config import load_platform_config
@@ -85,8 +89,7 @@ def get_store() -> FindingStore:
 def get_analytics() -> AnalyticsSource:
     if _use_demo():
         d = _demo()
-        return DemoAnalytics(d.events, d.history, d.risk,
-                             alerts=d.alert_state.recent_records(1000))
+        return DemoAnalytics(d.events, d.history, d.risk, alerts=d.alert_state.recent_records(1000))
     return _bigquery()
 
 
@@ -100,7 +103,34 @@ def get_alert_state() -> AlertStateStore:
     return _demo().alert_state if _use_demo() else _firestore_alerts()
 
 
+@lru_cache
+def _firestore_remediations() -> FirestoreRemediationStore:
+    s = get_settings()
+    return FirestoreRemediationStore(s.gcp_project_id, s.firestore_database)
+
+
+def get_remediation_store() -> RemediationStore:
+    return _demo().remediations if _use_demo() else _firestore_remediations()
+
+
+@lru_cache
+def _pubsub_dispatcher() -> PubSubDispatcher:
+    s = get_settings()
+    return PubSubDispatcher(s.gcp_project_id, s.remediation_topic)
+
+
+def get_remediation_policy() -> RemediationPolicy:
+    if _use_demo():
+        return _demo().remediation_engine.policy  # demo-only policy (see demo/seed.py)
+    return load_remediation_policy(get_settings().config_dir)
+
+
+def get_dispatcher() -> Dispatcher:
+    return InlineDispatcher(_demo().remediation_engine) if _use_demo() else _pubsub_dispatcher()
+
+
 Store = Annotated[FindingStore, Depends(get_store)]
+Remediations = Annotated[RemediationStore, Depends(get_remediation_store)]
 Analytics = Annotated[AnalyticsSource, Depends(get_analytics)]
 AlertState = Annotated[AlertStateStore, Depends(get_alert_state)]
 AnyUser = Annotated[User, Depends(current_user)]
@@ -162,11 +192,17 @@ def list_findings(
 
 
 @app.get("/api/findings/{finding_id}", tags=["findings"])
-def get_finding(finding_id: str, user: AnyUser, store: Store, alerts: AlertState) -> dict:
+def get_finding(
+    finding_id: str, user: AnyUser, store: Store, alerts: AlertState, remediations: Remediations
+) -> dict:
     finding = store.get(finding_id)
     if finding is None:
         raise HTTPException(status_code=404, detail="finding not found")
-    return {**finding.model_dump(mode="json"), "alerts": alerts.records_for(finding_id)}
+    return {
+        **finding.model_dump(mode="json"),
+        "alerts": alerts.records_for(finding_id),
+        "remediations": [r.model_dump(mode="json") for r in remediations.by_finding(finding_id)],
+    }
 
 
 @app.get("/api/alerts", tags=["alerts"])
@@ -311,13 +347,113 @@ def get_rule(rule_id: str, user: AnyUser, store: Store) -> dict:
 
 
 @app.get("/api/remediations", tags=["remediation"])
-def list_remediations(user: AnyUser) -> list[dict]:
-    return []  # Phase 9: policy-controlled remediation records
+def list_remediations(
+    user: AnyUser,
+    remediations: Remediations,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    include_synthetic: IncludeSynthetic = True,
+) -> list[dict]:
+    """Remediation records, newest first: policy checks, original/intended/resulting state,
+    approval and the audit trail."""
+    rows = remediations.list(limit)
+    return [r.model_dump(mode="json") for r in rows if include_synthetic or not r.synthetic]
+
+
+def _remediation(remediations: RemediationStore, remediation_id: str) -> RemediationRecord:
+    record = remediations.get(remediation_id) if REMEDIATION_ID.match(remediation_id) else None
+    if record is None:
+        raise HTTPException(status_code=404, detail="remediation not found")
+    return record
+
+
+@app.get("/api/remediations/{remediation_id}", tags=["remediation"])
+def get_remediation(remediation_id: str, user: AnyUser, remediations: Remediations) -> dict:
+    return _remediation(remediations, remediation_id).model_dump(mode="json")
+
+
+class Decision(BaseModel):
+    note: str = Field(default="", max_length=500)
+
+
+def _decide(
+    remediations: RemediationStore,
+    remediation_id: str,
+    target: RemediationStatus,
+    user: User,
+    note: str,
+) -> RemediationRecord:
+    now = datetime.now(UTC)
+    error: list[str] = []
+
+    def update(r):
+        error.clear()
+        if r is None or r.status != RemediationStatus.AWAITING_APPROVAL:
+            error.append(
+                f"remediation is {r.status.value if r else 'missing'}, not AWAITING_APPROVAL"
+            )
+            return r
+        fields = {
+            "status": target,
+            "approval_note": note,
+            "history": [
+                *r.history,
+                AuditEntry(at=now, step=target.value, by=user.email, detail=note),
+            ],
+        }
+        if target == RemediationStatus.APPROVED:
+            fields |= {"approved_by": user.email, "approved_at": now}
+        return r.model_copy(update=fields)
+
+    _, after = remediations.apply(remediation_id, update)
+    if error:
+        raise HTTPException(status_code=409, detail=error[0])
+    return after
 
 
 @app.post("/api/remediations/{remediation_id}/approve", tags=["remediation"])
-def approve_remediation(remediation_id: str, user: Admin) -> dict:
-    raise HTTPException(status_code=501, detail="controlled remediation is implemented in Phase 9")
+def approve_remediation(
+    remediation_id: str,
+    user: Admin,
+    remediations: Remediations,
+    store: Store,
+    dispatcher: Annotated[Dispatcher, Depends(get_dispatcher)],
+    body: Decision | None = None,
+) -> dict:
+    """Authorize a dry-run-verified remediation (admin only). The policy is re-checked here and
+    again by the remediation service; with execution switched off the result is BLOCKED."""
+    record = _remediation(remediations, remediation_id)
+    if record.status == RemediationStatus.APPROVED and record.approved_by:
+        dispatcher.dispatch(remediation_id)  # idempotent retry after a failed hand-off
+        return _remediation(remediations, remediation_id).model_dump(mode="json")
+    finding = store.get(record.finding_id)
+    if finding is None:
+        raise HTTPException(status_code=409, detail="finding no longer exists")
+    decision = evaluate(finding, get_remediation_policy())
+    if not decision.eligible:
+        raise HTTPException(status_code=409, detail="policy check failed: " + decision.reason())
+    _decide(
+        remediations, remediation_id, RemediationStatus.APPROVED, user, body.note if body else ""
+    )
+    try:
+        dispatcher.dispatch(remediation_id)
+    except Exception:  # noqa: BLE001
+        raise HTTPException(
+            status_code=502,
+            detail="approved, but the request could not be "
+            "sent to the remediation service; approve again to retry",
+        ) from None
+    return _remediation(remediations, remediation_id).model_dump(mode="json")
+
+
+@app.post("/api/remediations/{remediation_id}/reject", tags=["remediation"])
+def reject_remediation(
+    remediation_id: str, user: Admin, remediations: Remediations, body: Decision | None = None
+) -> dict:
+    _remediation(remediations, remediation_id)
+    after = _decide(
+        remediations, remediation_id, RemediationStatus.REJECTED, user, body.note if body else ""
+    )
+    return after.model_dump(mode="json")
 
 
 @app.get("/api/analytics/latency", tags=["analytics"])
@@ -359,6 +495,10 @@ def platform_settings(user: AnyUser) -> dict:
         "internal_identities": cfg.identities.model_dump(),
         "asset_defaults": cfg.assets.defaults,
         "network_policy": cfg.rules.network.model_dump(),
-        "remediation": {"enabled": s.remediation_enabled, "dry_run": s.dry_run},
+        "remediation": {
+            "enabled": s.remediation_enabled,
+            "dry_run": s.dry_run,
+            "policy": get_remediation_policy().model_dump(),
+        },
         "data_source": "demo" if _use_demo() else "gcp",
     }

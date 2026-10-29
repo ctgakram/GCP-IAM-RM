@@ -55,7 +55,7 @@ resource "google_pubsub_subscription" "push" {
   count = var.create_push_subscription ? 1 : 0
 
   project                    = var.project_id
-  name                       = "${var.topic_name}-analyzer"
+  name                       = "${var.topic_name}-${var.push_subscription_suffix}"
   topic                      = google_pubsub_topic.events.id
   labels                     = var.labels
   ack_deadline_seconds       = 60

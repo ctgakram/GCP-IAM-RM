@@ -1,0 +1,126 @@
+{
+  "experiment": "7-controlled-remediation",
+  "expect": "dry-run",
+  "bucket": "secmon-remtest-511004-20261029035003",
+  "project": "mcs-capstone-511004",
+  "misconfigured_at": "2026-10-29T03:50:06.923260+00:00",
+  "remediation_id": "rem-8759a966073ab7a000c555df",
+  "finding_id": "f-2daf2c011e8c64703a0c7dcc",
+  "status": "BLOCKED",
+  "mode": "DRY_RUN",
+  "error": "approved, but execution is switched off (REMEDIATION_ENABLED=false or DRY_RUN=true): no change made",
+  "approved_by": "akramul.net@gmail.com",
+  "policy_checks": [
+    {
+      "check": "rule_allowlisted",
+      "passed": true
+    },
+    {
+      "check": "remediation_supported",
+      "passed": true
+    },
+    {
+      "check": "finding_open",
+      "passed": true
+    },
+    {
+      "check": "not_synthetic",
+      "passed": true
+    },
+    {
+      "check": "risk_threshold",
+      "passed": true
+    },
+    {
+      "check": "environment",
+      "passed": true
+    },
+    {
+      "check": "target_parameters",
+      "passed": true
+    },
+    {
+      "check": "resource_allowlisted",
+      "passed": true
+    }
+  ],
+  "original_state": {
+    "member": "allUsers",
+    "labels": {
+      "secmon-remediation": "allowed",
+      "purpose": "experiment-7",
+      "app": "gcp-security-monitor"
+    },
+    "roles_with_member": [
+      "roles/storage.objectViewer"
+    ],
+    "bucket": "secmon-remtest-511004-20261029035003"
+  },
+  "intended_state": {
+    "member_present_after": false,
+    "remove_member": "allUsers",
+    "bucket": "secmon-remtest-511004-20261029035003",
+    "from_roles": [
+      "roles/storage.objectViewer"
+    ]
+  },
+  "resulting_state": null,
+  "bucket_public_after_outcome": true,
+  "finding_status": "OPEN",
+  "timestamps": {
+    "event_time": "2026-10-29T03:50:06.892878+00:00",
+    "proposed (detected)": "2026-10-29T03:50:14.730820+00:00",
+    "dry_run_at": "2026-10-29T03:50:15.023564+00:00",
+    "approved_at": "2026-10-29T03:50:21.483938+00:00",
+    "executed_at": null,
+    "verified_at": null,
+    "finding_resolved_at": null
+  },
+  "latency_seconds": {
+    "detection (event -> proposal)": 7.84,
+    "dry run (proposal -> dry run)": 0.29,
+    "remediation (approval -> executed)": null,
+    "verification (executed -> verified)": null,
+    "event -> verified secure state": null,
+    "verified -> finding RESOLVED": null
+  },
+  "audit_trail": [
+    {
+      "at": "2026-10-29T03:50:14.730820+00:00",
+      "step": "PROPOSED",
+      "by": "policy-engine",
+      "detail": "finding f-2daf2c011e8c64703a0c7dcc STORAGE-001 score 59.5; all policy checks passed"
+    },
+    {
+      "at": "2026-10-29T03:50:14.903881+00:00",
+      "step": "claimed for DRY_RUNNING",
+      "by": "remediation-service",
+      "detail": ""
+    },
+    {
+      "at": "2026-10-29T03:50:15.209060+00:00",
+      "step": "AWAITING_APPROVAL",
+      "by": "remediation-service",
+      "detail": "dry run complete: no change made; waiting for admin approval"
+    },
+    {
+      "at": "2026-10-29T03:50:21.483938+00:00",
+      "step": "APPROVED",
+      "by": "akramul.net@gmail.com",
+      "detail": "Experiment 7 (dry-run)"
+    },
+    {
+      "at": "2026-10-29T03:50:28.796331+00:00",
+      "step": "claimed for EXECUTING",
+      "by": "remediation-service",
+      "detail": ""
+    },
+    {
+      "at": "2026-10-29T03:50:28.972207+00:00",
+      "step": "BLOCKED",
+      "by": "remediation-service",
+      "detail": "approved, but execution is switched off (REMEDIATION_ENABLED=false or DRY_RUN=true): no change made"
+    }
+  ],
+  "passed": true
+}

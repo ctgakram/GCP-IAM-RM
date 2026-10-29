@@ -41,8 +41,10 @@ Error bodies never contain internal details.
 | GET | `/api/risk/trends` | any | per day: new/reopened findings by severity, average context-aware and baseline score (`days` ≤ 90) |
 | GET | `/api/events` | any | recent normalized events with matched rules (BigQuery `events`) |
 | GET | `/api/rules`, `/api/rules/{id}` | any | rule metadata, static severity, framework mappings, open finding count |
-| GET | `/api/remediations` | any | remediation records (Phase 9; currently empty) |
-| POST | `/api/remediations/{id}/approve` | **admin** | Phase 9; currently `501` |
+| GET | `/api/remediations` | any | remediation records, newest first (`include_synthetic`, `limit`) |
+| GET | `/api/remediations/{id}` | any | one record: policy checks, original/intended/resulting state, timestamps, audit trail, rollback commands |
+| POST | `/api/remediations/{id}/approve` | **admin** | only from `AWAITING_APPROVAL`; re-checks the policy against the current finding (`409` if it fails), records the approver and sends the request to the remediation service. With execution switched off the outcome is `BLOCKED`. Calling it again on an `APPROVED` record re-sends the request (`502` if the hand-off failed). |
+| POST | `/api/remediations/{id}/reject` | **admin** | only from `AWAITING_APPROVAL`; optional `note` |
 | GET | `/api/analytics/latency` | any | min/median/mean/p95/max of `event → ingestion` and `event → analyzer done`, per event source |
 | GET | `/api/analytics/accuracy` | any | TP/FP/FN, precision, recall, F1 on labelled synthetic scenarios. `since` excludes events processed before the evaluated rules were deployed. |
 | GET | `/api/settings` | any | read-only view of the risk model, thresholds, identities, network policy, remediation flags |

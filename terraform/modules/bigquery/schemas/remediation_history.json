@@ -12,5 +12,12 @@
   {"name": "error", "type": "STRING", "mode": "NULLABLE"},
   {"name": "requested_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
   {"name": "executed_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
-  {"name": "verified_at", "type": "TIMESTAMP", "mode": "NULLABLE"}
+  {"name": "verified_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+  {"name": "status", "type": "STRING", "mode": "NULLABLE", "description": "Record status when the row was written (AWAITING_APPROVAL, VERIFIED, BLOCKED, ...)"},
+  {"name": "approved_by", "type": "STRING", "mode": "NULLABLE"},
+  {"name": "event_time", "type": "TIMESTAMP", "mode": "NULLABLE", "description": "Event that created/reopened the finding"},
+  {"name": "dry_run_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+  {"name": "approved_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+  {"name": "synthetic", "type": "BOOLEAN", "mode": "NULLABLE"},
+  {"name": "recorded_at", "type": "TIMESTAMP", "mode": "NULLABLE"}
 ]

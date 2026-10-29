@@ -498,6 +498,50 @@ gcloud scheduler jobs run secmon-alert-digest --location us-central1   # send th
 
 In the dashboard, a finding's page shows its alerts, and Analytics shows "event → alert sent".
 
+## Phase 9: controlled remediation
+
+### What is deployed
+
+- Cloud Run `secmon-remediation` (internal ingress, identity `secmon-remediation`), fed by the
+  push subscription `remediation-requests-remediation` (OIDC as `secmon-push`, dead letter
+  after 5 attempts to `remediation-requests-dead-letter`).
+- Custom role `secmonBucketIamRemediator`, granted to `secmon-remediation` only, with an IAM
+  condition limiting it to buckets named `secmon-remtest-*`.
+- Policy: `backend/config/remediation.yaml` (rule allowlist, score ≥ 50, live label
+  `secmon-remediation=allowed`, approval always required).
+
+Build and deploy: `.\scripts\deploy.ps1 -ProjectId <project-id> -Services analyzer,remediation,api`.
+
+### Execution switch
+
+Execution is **off** by default. With it off, an approved remediation is recorded as
+`BLOCKED` and nothing is changed. To execute approved remediations, set both flags in
+`terraform.tfvars`, plan, and apply:
+
+```hcl
+feature_flags = {
+  remediation_enabled = true
+  dry_run             = false
+  ...
+}
+```
+
+Switch it back (`false` / `true`) when you're done.
+
+### Run Experiment 7
+
+The local API must run against the lab (`.\scripts\start_local.ps1`):
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\experiment_remediation.py --project <project-id> --expect dry-run
+# with execution switched on:
+backend\.venv\Scripts\python.exe scripts\experiment_remediation.py --project <project-id> --expect execute
+```
+
+The script creates a labelled `secmon-remtest-*` bucket and makes it public. It waits for the
+dry run, approves through the API and waits for the outcome. Then it cleans up and writes a
+JSON result to `experiments/results/<date>-phase9-remediation/`.
+
 ## Later phases
 
-- Phase 9: controlled remediation.
+- Phase 10: testing and benchmark framework.

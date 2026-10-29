@@ -75,3 +75,9 @@ variable "labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "push_subscription_suffix" {
+  description = "Push subscription name: <topic>-<suffix> (the receiving service)."
+  type        = string
+  default     = "analyzer"
+}
