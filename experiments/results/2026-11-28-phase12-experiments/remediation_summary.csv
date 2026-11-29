@@ -1,0 +1,8 @@
+step,n,min,median,mean,p95,max,stdev
+detection (event -> proposal),10,2.95,6.26,7.29,21.47,21.47,5.64
+dry run (proposal -> dry run),10,0.2,0.23,1.23,9.07,9.07,2.77
+remediation (approval -> executed),10,0.74,1.39,2.1,4.97,4.97,1.6
+verification (executed -> verified),10,0.76,0.84,0.83,0.89,0.89,0.05
+event -> verified secure state,10,7.51,11.52,14.83,46.19,46.19,11.46
+verified -> finding RESOLVED,10,-0.48,-0.48,-0.48,-0.47,-0.47,0.0
+human_approval_s,10,1.73,2.41,3.38,9.79,9.79,2.42

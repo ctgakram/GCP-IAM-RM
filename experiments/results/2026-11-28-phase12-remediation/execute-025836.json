@@ -1,0 +1,130 @@
+{
+  "experiment": "7-controlled-remediation",
+  "expect": "execute",
+  "bucket": "secmon-remtest-511004-phase12",
+  "project": "mcs-capstone-511004",
+  "misconfigured_at": "2026-11-29T02:58:14.368272+00:00",
+  "remediation_id": "rem-c122dceccbbd8419b9e8bf30",
+  "finding_id": "f-437073d4316c88af10fd22f2",
+  "status": "VERIFIED",
+  "mode": "EXECUTE",
+  "error": null,
+  "approved_by": "akramul.net@gmail.com",
+  "policy_checks": [
+    {
+      "check": "rule_allowlisted",
+      "passed": true
+    },
+    {
+      "check": "remediation_supported",
+      "passed": true
+    },
+    {
+      "check": "finding_open",
+      "passed": true
+    },
+    {
+      "check": "not_synthetic",
+      "passed": true
+    },
+    {
+      "check": "risk_threshold",
+      "passed": true
+    },
+    {
+      "check": "environment",
+      "passed": true
+    },
+    {
+      "check": "target_parameters",
+      "passed": true
+    },
+    {
+      "check": "resource_allowlisted",
+      "passed": true
+    }
+  ],
+  "original_state": {
+    "labels": {
+      "secmon-remediation": "allowed",
+      "purpose": "experiment-7",
+      "app": "gcp-security-monitor"
+    },
+    "member": "allUsers",
+    "roles_with_member": [
+      "roles/storage.objectViewer"
+    ],
+    "bucket": "secmon-remtest-511004-phase12"
+  },
+  "intended_state": {
+    "member_present_after": false,
+    "remove_member": "allUsers",
+    "from_roles": [
+      "roles/storage.objectViewer"
+    ],
+    "bucket": "secmon-remtest-511004-phase12"
+  },
+  "resulting_state": {
+    "member": "allUsers",
+    "roles_with_member": [],
+    "bucket": "secmon-remtest-511004-phase12"
+  },
+  "bucket_public_after_outcome": false,
+  "finding_status": "RESOLVED",
+  "timestamps": {
+    "event_time": "2026-11-29T02:58:13.287779+00:00",
+    "proposed (detected)": "2026-11-29T02:58:24.917895+00:00",
+    "dry_run_at": "2026-11-29T02:58:25.131639+00:00",
+    "approved_at": "2026-11-29T02:58:29.456747+00:00",
+    "executed_at": "2026-11-29T02:58:30.193969+00:00",
+    "verified_at": "2026-11-29T02:58:31.010212+00:00",
+    "finding_resolved_at": "2026-11-29T02:58:30.533857+00:00"
+  },
+  "latency_seconds": {
+    "detection (event -> proposal)": 11.63,
+    "dry run (proposal -> dry run)": 0.21,
+    "remediation (approval -> executed)": 0.74,
+    "verification (executed -> verified)": 0.82,
+    "event -> verified secure state": 17.72,
+    "verified -> finding RESOLVED": -0.48
+  },
+  "audit_trail": [
+    {
+      "at": "2026-11-29T02:58:24.917895+00:00",
+      "step": "PROPOSED",
+      "by": "policy-engine",
+      "detail": "finding f-437073d4316c88af10fd22f2 STORAGE-001 score 59.5; all policy checks passed"
+    },
+    {
+      "at": "2026-11-29T02:58:25.046641+00:00",
+      "step": "claimed for DRY_RUNNING",
+      "by": "remediation-service",
+      "detail": ""
+    },
+    {
+      "at": "2026-11-29T02:58:25.308898+00:00",
+      "step": "AWAITING_APPROVAL",
+      "by": "remediation-service",
+      "detail": "dry run complete: no change made; waiting for admin approval"
+    },
+    {
+      "at": "2026-11-29T02:58:29.456747+00:00",
+      "step": "APPROVED",
+      "by": "akramul.net@gmail.com",
+      "detail": "Experiment 7 (execute)"
+    },
+    {
+      "at": "2026-11-29T02:58:30.117108+00:00",
+      "step": "claimed for EXECUTING",
+      "by": "remediation-service",
+      "detail": ""
+    },
+    {
+      "at": "2026-11-29T02:58:31.072403+00:00",
+      "step": "VERIFIED",
+      "by": "remediation-service",
+      "detail": "action executed and verified"
+    }
+  ],
+  "passed": true
+}

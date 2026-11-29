@@ -1,0 +1,5 @@
+experiment,run,phase,rule_id,finding_id,event_id,status,risk_score,baseline_score,severity,environment,sensitivity,event_time,ingestion_s,analyzer_done_s,finding_recorded_s,pipeline_s
+exp3,1,detected,STORAGE-001,f-325cb09efefb423869235a0e,al-387aac9bd9f35321e19b07c6d0f04dbc,OPEN,59.5,65.0,HIGH,production,medium,2026-11-28 15:24:32.838114+00:00,20.459,29.973,29.973,9.514
+exp3,1,resolved,STORAGE-001,f-325cb09efefb423869235a0e,al-4d6f51125ef3607582049696f882ad35,RESOLVED,59.5,65.0,HIGH,production,medium,2026-11-28 15:25:05.810444+00:00,11.521,12.5,12.5,0.979
+exp1,1,detected,IAM-001,f-ba2d5286cd6c29d6ad214ef9,al-b40bddac0e59fd0eda41377c51e68e83,OPEN,70.0,65.0,HIGH,production,high,2026-11-28 15:26:01.878589+00:00,7.983,8.159,8.159,0.176
+exp1,1,resolved,IAM-001,f-ba2d5286cd6c29d6ad214ef9,al-23fa05499a76e33a15faa310c7834e00,RESOLVED,70.0,65.0,HIGH,production,high,2026-11-28 15:26:15.924491+00:00,5.839,6.057,6.057,0.218

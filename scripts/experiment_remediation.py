@@ -60,10 +60,10 @@ def wait(what: str, check, timeout: float, interval: float = 2.0):
 def api_post(base: str, path: str, body: dict) -> dict:
     if not base.startswith(("http://127.0.0.1", "http://localhost", "https://")):
         raise ValueError(f"unexpected API URL {base!r}")
-    req = urllib.request.Request(  # noqa: S310 - scheme checked above
+    req = urllib.request.Request(  # scheme checked above
         f"{base}{path}", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=60) as res:  # noqa: S310
+    with urllib.request.urlopen(req, timeout=60) as res:
         return json.loads(res.read())
 
 
@@ -80,20 +80,28 @@ def main() -> int:
                    help="the mode the lab is configured for (checked against the outcome)")
     p.add_argument("--timeout", type=float, default=300)
     p.add_argument("--keep-bucket", action="store_true")
+    p.add_argument("--bucket", help="reuse this secmon-remtest-* bucket (created if missing); "
+                                    "repeated runs then reopen one finding instead of new ones")
+    p.add_argument("--out-dir", default=f"{now():%Y-%m-%d}-phase9-remediation")
     args = p.parse_args()
 
     gcs = storage.Client(project=args.project)
     db = firestore.Client(project=args.project)
-    name = f"secmon-remtest-{args.project.split('-')[-1]}-{now():%Y%m%d%H%M%S}"
+    name = args.bucket or f"secmon-remtest-{args.project.split('-')[-1]}-{now():%Y%m%d%H%M%S}"
+    if not name.startswith("secmon-remtest-"):
+        raise SystemExit("--bucket must start with secmon-remtest- (the remediation allowlist)")
     resource = f"projects/_/buckets/{name}"
     result: dict = {"experiment": "7-controlled-remediation", "expect": args.expect,
                     "bucket": name, "project": args.project}
 
-    log(f"creating {name}")
-    bucket = gcs.bucket(name)
-    bucket.labels = LABEL
-    bucket.iam_configuration.uniform_bucket_level_access_enabled = True
-    bucket = gcs.create_bucket(bucket, location=args.region)
+    bucket = gcs.lookup_bucket(name)
+    if bucket is None:
+        log(f"creating {name}")
+        bucket = gcs.bucket(name)
+        bucket.labels = LABEL
+        bucket.iam_configuration.uniform_bucket_level_access_enabled = True
+        bucket = gcs.create_bucket(bucket, location=args.region)
+    started = now()
     try:
         policy = bucket.get_iam_policy(requested_policy_version=3)
         policy.bindings.append({"role": ROLE, "members": {MEMBER}})
@@ -104,7 +112,7 @@ def main() -> int:
         def record():
             q = db.collection("remediations").where(
                 filter=firestore.FieldFilter("resource", "==", resource))
-            docs = [d.to_dict() for d in q.stream()]
+            docs = [x for d in q.stream() if (x := d.to_dict())["requested_at"] >= started]
             return max(docs, key=lambda d: d["requested_at"]) if docs else None
 
         r = wait("dry run (AWAITING_APPROVAL)",
@@ -181,8 +189,7 @@ def main() -> int:
             bucket.delete(force=True)
             log(f"cleanup: bucket {name} deleted")
 
-    out_dir = Path(__file__).resolve().parent.parent / "experiments" / "results" / \
-        f"{now():%Y-%m-%d}-phase9-remediation"
+    out_dir = Path(__file__).resolve().parent.parent / "experiments" / "results" / args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{args.expect}-{now():%H%M%S}.json"
     out.write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")

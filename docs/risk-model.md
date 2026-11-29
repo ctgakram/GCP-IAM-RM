@@ -128,12 +128,19 @@ on labelled synthetic inputs, not its real-world accuracy.
    customer data (STORAGE-002) scores **69.5 (HIGH)** with the context-aware model, but 90
    (CRITICAL) with the baseline. That is lower than "Editor to an external user" (81). The
    reason is the 30% privilege weight combined with `objectViewer` = 35: for data exposure,
-   *read* is the harm, which a privilege-centric scale under-rates. Candidate refinements to
-   evaluate in Phase 12 (not applied):
-   - (a) a data-exposure override of the privilege component when the exposure is public and
-     the data sensitive
-   - (b) different weight profiles per risk category
-   - (c) a floor such as `max(context, baseline)` for CRITICAL rules
+   *read* is the harm, which a privilege-centric scale under-rates. Phase 12 evaluated three
+   candidate refinements (`scripts/evaluate_refinements.py`, computed; results in
+   `experiments/results/2026-11-28-phase12-experiments/refinement_summary.json`). None is
+   applied yet:
+   - (a) data-exposure override: privilege := asset sensitivity for STORAGE-* findings with
+     exposure ≥ 70 on a sensitive asset (≥ 80). STORAGE-002 → 89.0 CRITICAL; changes only the
+     STORAGE-001 finding on the same bucket (+19.5). **Recommended basis for `ctx-1.1`.**
+   - (b) storage weight profile (privilege 0.15, exposure 0.30, asset 0.30, …). → 81.2
+     CRITICAL; changes 2 other findings.
+   - (c) floor `max(context, baseline)` for CRITICAL rules. → 90 CRITICAL; changes nothing
+     else, but ignores context (the same finding in development would also score 90).
+
+   All three keep the Experiment 5 differences and the Experiment 6 monotonic ladder.
 2. **The score describes the grant, not the rule.** Two rules firing on the same binding
    (e.g. IAM-003 and IAM-004 for one grant) get the same context-aware score, while their
    baselines differ. Phase 6 groups findings per binding for display.

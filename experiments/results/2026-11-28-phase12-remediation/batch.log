@@ -1,0 +1,162 @@
+== run 1
+[02:52:36] creating secmon-remtest-511004-phase12
+[02:52:39] made public: allUsers -> roles/storage.objectViewer
+[02:53:11] rem-8c9cd0c907a0d874bb522794: AWAITING_APPROVAL
+[02:53:21] approved through the API
+[02:53:26] rem-8c9cd0c907a0d874bb522794: VERIFIED 
+[02:53:30] finding RESOLVED
+[02:53:31] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025331.json
+{
+  "detection (event -> proposal)": 21.47,
+  "dry run (proposal -> dry run)": 9.07,
+  "remediation (approval -> executed)": 4.97,
+  "verification (executed -> verified)": 0.89,
+  "event -> verified secure state": 46.19,
+  "verified -> finding RESOLVED": -0.47
+}
+exit 0
+== run 2
+[02:53:52] made public: allUsers -> roles/storage.objectViewer
+[02:53:56] rem-2293e46627125b02ebe0e4d7: AWAITING_APPROVAL
+[02:53:59] approved through the API
+[02:54:02] rem-2293e46627125b02ebe0e4d7: VERIFIED 
+[02:54:06] finding RESOLVED
+[02:54:07] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025407.json
+{
+  "detection (event -> proposal)": 2.95,
+  "dry run (proposal -> dry run)": 0.87,
+  "remediation (approval -> executed)": 1.99,
+  "verification (executed -> verified)": 0.87,
+  "event -> verified secure state": 8.8,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 3
+[02:54:28] made public: allUsers -> roles/storage.objectViewer
+[02:54:32] rem-d9b39af8872c08501b5bcb84: AWAITING_APPROVAL
+[02:54:35] approved through the API
+[02:54:40] rem-d9b39af8872c08501b5bcb84: VERIFIED 
+[02:54:44] finding RESOLVED
+[02:54:46] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025446.json
+{
+  "detection (event -> proposal)": 3.43,
+  "dry run (proposal -> dry run)": 0.81,
+  "remediation (approval -> executed)": 4.13,
+  "verification (executed -> verified)": 0.81,
+  "event -> verified secure state": 10.91,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 4
+[02:55:07] made public: allUsers -> roles/storage.objectViewer
+[02:55:16] rem-73cd33e0b9fb92b2e095f419: AWAITING_APPROVAL
+[02:55:18] approved through the API
+[02:55:23] rem-73cd33e0b9fb92b2e095f419: VERIFIED 
+[02:55:27] finding RESOLVED
+[02:55:29] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025529.json
+{
+  "detection (event -> proposal)": 6.45,
+  "dry run (proposal -> dry run)": 0.26,
+  "remediation (approval -> executed)": 3.04,
+  "verification (executed -> verified)": 0.87,
+  "event -> verified secure state": 14.72,
+  "verified -> finding RESOLVED": -0.47
+}
+exit 0
+== run 5
+[02:55:49] made public: allUsers -> roles/storage.objectViewer
+[02:55:55] rem-fa1bed4050edb216b163f18d: AWAITING_APPROVAL
+[02:55:57] approved through the API
+[02:56:02] rem-fa1bed4050edb216b163f18d: VERIFIED 
+[02:56:04] finding RESOLVED
+[02:56:05] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025605.json
+{
+  "detection (event -> proposal)": 6.17,
+  "dry run (proposal -> dry run)": 0.23,
+  "remediation (approval -> executed)": 3.03,
+  "verification (executed -> verified)": 0.77,
+  "event -> verified secure state": 12.12,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 6
+[02:56:26] made public: allUsers -> roles/storage.objectViewer
+[02:56:35] rem-145019cc2896ef79570c12e0: AWAITING_APPROVAL
+[02:56:37] approved through the API
+[02:56:40] rem-145019cc2896ef79570c12e0: VERIFIED 
+[02:56:41] finding RESOLVED
+[02:56:43] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025643.json
+{
+  "detection (event -> proposal)": 7.64,
+  "dry run (proposal -> dry run)": 0.23,
+  "remediation (approval -> executed)": 0.78,
+  "verification (executed -> verified)": 0.86,
+  "event -> verified secure state": 12.42,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 7
+[02:57:03] made public: allUsers -> roles/storage.objectViewer
+[02:57:07] rem-74f6480d5c2917cdbcb3ae8b: AWAITING_APPROVAL
+[02:57:09] approved through the API
+[02:57:12] rem-74f6480d5c2917cdbcb3ae8b: VERIFIED 
+[02:57:16] finding RESOLVED
+[02:57:18] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025718.json
+{
+  "detection (event -> proposal)": 3.66,
+  "dry run (proposal -> dry run)": 0.2,
+  "remediation (approval -> executed)": 0.79,
+  "verification (executed -> verified)": 0.76,
+  "event -> verified secure state": 7.51,
+  "verified -> finding RESOLVED": -0.47
+}
+exit 0
+== run 8
+[02:57:38] made public: allUsers -> roles/storage.objectViewer
+[02:57:42] rem-f5df7ae7ec038d1763f5f68d: AWAITING_APPROVAL
+[02:57:44] approved through the API
+[02:57:47] rem-f5df7ae7ec038d1763f5f68d: VERIFIED 
+[02:57:51] finding RESOLVED
+[02:57:53] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025753.json
+{
+  "detection (event -> proposal)": 3.19,
+  "dry run (proposal -> dry run)": 0.22,
+  "remediation (approval -> executed)": 0.74,
+  "verification (executed -> verified)": 0.87,
+  "event -> verified secure state": 7.72,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 9
+[02:58:14] made public: allUsers -> roles/storage.objectViewer
+[02:58:28] rem-c122dceccbbd8419b9e8bf30: AWAITING_APPROVAL
+[02:58:30] approved through the API
+[02:58:33] rem-c122dceccbbd8419b9e8bf30: VERIFIED 
+[02:58:34] finding RESOLVED
+[02:58:36] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025836.json
+{
+  "detection (event -> proposal)": 11.63,
+  "dry run (proposal -> dry run)": 0.21,
+  "remediation (approval -> executed)": 0.74,
+  "verification (executed -> verified)": 0.82,
+  "event -> verified secure state": 17.72,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+== run 10
+[02:58:57] made public: allUsers -> roles/storage.objectViewer
+[02:59:04] rem-233db319a8cc824ada3c1726: AWAITING_APPROVAL
+[02:59:06] approved through the API
+[02:59:09] rem-233db319a8cc824ada3c1726: VERIFIED 
+[02:59:17] finding RESOLVED
+[02:59:18] PASS -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-remediation\execute-025918.json
+{
+  "detection (event -> proposal)": 6.35,
+  "dry run (proposal -> dry run)": 0.23,
+  "remediation (approval -> executed)": 0.78,
+  "verification (executed -> verified)": 0.76,
+  "event -> verified secure state": 10.24,
+  "verified -> finding RESOLVED": -0.48
+}
+exit 0
+BATCH_DONE

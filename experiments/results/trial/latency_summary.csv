@@ -1,0 +1,14 @@
+experiment,phase,metric,n,min,median,mean,p95,max,stdev
+exp3,detected,ingestion_s,1,20.46,20.46,20.46,20.46,20.46,0.0
+exp3,detected,pipeline_s,1,9.51,9.51,9.51,9.51,9.51,0.0
+exp3,detected,finding_recorded_s,1,29.97,29.97,29.97,29.97,29.97,0.0
+exp3,resolved,ingestion_s,1,11.52,11.52,11.52,11.52,11.52,0.0
+exp3,resolved,pipeline_s,1,0.98,0.98,0.98,0.98,0.98,0.0
+exp3,resolved,finding_recorded_s,1,12.5,12.5,12.5,12.5,12.5,0.0
+exp1,detected,ingestion_s,1,7.98,7.98,7.98,7.98,7.98,0.0
+exp1,detected,pipeline_s,1,0.18,0.18,0.18,0.18,0.18,0.0
+exp1,detected,finding_recorded_s,1,8.16,8.16,8.16,8.16,8.16,0.0
+exp1,resolved,ingestion_s,1,5.84,5.84,5.84,5.84,5.84,0.0
+exp1,resolved,pipeline_s,1,0.22,0.22,0.22,0.22,0.22,0.0
+exp1,resolved,finding_recorded_s,1,6.06,6.06,6.06,6.06,6.06,0.0
+all,detected,finding_recorded_s,2,8.16,19.07,19.07,29.97,29.97,15.42

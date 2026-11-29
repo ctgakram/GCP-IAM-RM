@@ -1,0 +1,10 @@
+{
+  "event published": 141,
+  "event processed": 141,
+  "duplicate event acknowledged": 0,
+  "event in progress elsewhere; asking for redelivery": 0,
+  "event processing failed": 0,
+  "event rejected": 0,
+  "event ignored": 0,
+  "inventory scan complete": 11,
+  "alert sent": 9}

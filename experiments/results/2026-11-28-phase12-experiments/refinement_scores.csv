@@ -1,0 +1,27 @@
+set,case,rule_id,baseline,ctx-1.0,R-a override,R-b category weights,R-c CRITICAL floor
+scenarios,broad_role_scope,IAM-003,40.0,77.0,77.0,77.0,77.0
+scenarios,broad_role_scope,IAM-004,65.0,77.0,77.0,77.0,77.0
+scenarios,editor_grant,IAM-002,65.0,65.5,65.5,65.5,65.5
+scenarios,external_principal,IAM-002,65.0,81.0,81.0,81.0,81.0
+scenarios,external_principal,IAM-004,65.0,81.0,81.0,81.0,81.0
+scenarios,old_service_account_key,SA-001,40.0,64.2,64.2,64.2,64.2
+scenarios,owner_grant,IAM-001,65.0,85.5,85.5,85.5,85.5
+scenarios,owner_grant,IAM-004,65.0,85.5,85.5,85.5,85.5
+scenarios,public_bucket,STORAGE-001,65.0,53.5,53.5,58.2,53.5
+scenarios,public_ssh_firewall,NET-001,65.0,81.5,81.5,81.5,81.5
+scenarios,sensitive_resource_exposure,STORAGE-001,65.0,69.5,89.0,81.2,69.5
+scenarios,sensitive_resource_exposure,STORAGE-002,90.0,69.5,89.0,81.2,90.0
+scenarios,service_account_admin,IAM-005,65.0,67.0,67.0,67.0,67.0
+scenarios,unexpected_key_creation,SA-002,40.0,61.5,61.5,61.5,61.5
+exp5,public bucket / dev,STORAGE-001,65.0,51.5,51.5,55.2,51.5
+exp5,public bucket / prod customer data,STORAGE-001,65.0,71.5,91.0,84.2,71.5
+exp5,Editor to internal SA / dev project,IAM-002,65.0,51.5,51.5,51.5,51.5
+exp5,Editor to internal SA / prod project,IAM-002,65.0,65.5,65.5,65.5,65.5
+exp5,Owner to external user / dev project,IAM-001,65.0,71.5,71.5,71.5,71.5
+exp5,Owner to external user / prod project,IAM-001,65.0,85.5,85.5,85.5,85.5
+exp5,SSH open to internet / dev firewall,NET-001,65.0,67.5,67.5,67.5,67.5
+exp5,SSH open to internet / prod firewall,NET-001,65.0,81.5,81.5,81.5,81.5
+exp6,"1 Editor, internal SA, dev project",IAM-002,65.0,49.5,49.5,49.5,49.5
+exp6,2 + production project,IAM-002,65.0,63.5,63.5,63.5,63.5
+exp6,3 + external identity,IAM-002,65.0,79.0,79.0,79.0,79.0
+exp6,"4 + Owner instead of Editor, by an external actor",IAM-001,65.0,85.5,85.5,85.5,85.5

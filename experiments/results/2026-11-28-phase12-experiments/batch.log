@@ -1,0 +1,232 @@
+[15:26:35] exp1 run 1/20
+[15:26:46]   detected: REOPENED score 70.0 (HIGH)
+[15:26:55]   resolved
+[15:27:05] exp1 run 2/20
+[15:27:18]   detected: REOPENED score 70.0 (HIGH)
+[15:27:31]   resolved
+[15:27:41] exp1 run 3/20
+[15:27:56]   detected: REOPENED score 70.0 (HIGH)
+[15:28:07]   resolved
+[15:28:17] exp1 run 4/20
+[15:28:29]   detected: REOPENED score 70.0 (HIGH)
+[15:28:37]   resolved
+[15:28:47] exp1 run 5/20
+[15:29:02]   detected: REOPENED score 70.0 (HIGH)
+[15:29:12]   resolved
+[15:29:22] exp1 run 6/20
+[15:29:32]   detected: REOPENED score 70.0 (HIGH)
+[15:29:43]   resolved
+[15:29:53] exp1 run 7/20
+[15:30:06]   detected: REOPENED score 70.0 (HIGH)
+[15:30:18]   resolved
+[15:30:28] exp1 run 8/20
+[15:30:38]   detected: REOPENED score 70.0 (HIGH)
+[15:30:50]   resolved
+[15:31:00] exp1 run 9/20
+[15:31:16]   detected: REOPENED score 70.0 (HIGH)
+[15:31:27]   resolved
+[15:31:37] exp1 run 10/20
+[15:31:49]   detected: REOPENED score 70.0 (HIGH)
+[15:31:56]   resolved
+[15:32:06] exp1 run 11/20
+[15:32:21]   detected: REOPENED score 70.0 (HIGH)
+[15:32:33]   resolved
+[15:32:43] exp1 run 12/20
+[15:32:54]   detected: REOPENED score 70.0 (HIGH)
+[15:33:05]   resolved
+[15:33:15] exp1 run 13/20
+[15:33:30]   detected: REOPENED score 70.0 (HIGH)
+[15:33:38]   resolved
+[15:33:48] exp1 run 14/20
+[15:34:00]   detected: REOPENED score 70.0 (HIGH)
+[15:34:07]   resolved
+[15:34:17] exp1 run 15/20
+[15:34:30]   detected: REOPENED score 70.0 (HIGH)
+[15:34:42]   resolved
+[15:34:52] exp1 run 16/20
+[15:35:03]   detected: REOPENED score 70.0 (HIGH)
+[15:35:19]   resolved
+[15:35:29] exp1 run 17/20
+[15:35:40]   detected: REOPENED score 70.0 (HIGH)
+[15:35:52]   resolved
+[15:36:02] exp1 run 18/20
+[15:36:13]   detected: REOPENED score 70.0 (HIGH)
+[15:36:25]   resolved
+[15:36:35] exp1 run 19/20
+[15:36:45]   detected: REOPENED score 70.0 (HIGH)
+[15:36:55]   resolved
+[15:37:05] exp1 run 20/20
+[15:37:36]   detected: REOPENED score 70.0 (HIGH)
+[15:37:46]   resolved
+[15:37:46] done: 20/20 ok -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-experiments\runs.jsonl
+exp1 exit 0
+[15:37:49] exp2 run 1/20
+[15:38:00]   detected: OPEN score 65.5 (HIGH)
+[15:38:07]   resolved
+[15:38:17] exp2 run 2/20
+[15:38:27]   detected: REOPENED score 65.5 (HIGH)
+[15:38:40]   resolved
+[15:38:50] exp2 run 3/20
+[15:39:05]   detected: REOPENED score 65.5 (HIGH)
+[15:39:14]   resolved
+[15:39:24] exp2 run 4/20
+[15:39:36]   detected: REOPENED score 65.5 (HIGH)
+[15:39:48]   resolved
+[15:39:58] exp2 run 5/20
+[15:40:13]   detected: REOPENED score 65.5 (HIGH)
+[15:40:20]   resolved
+[15:40:30] exp2 run 6/20
+[15:40:40]   detected: REOPENED score 65.5 (HIGH)
+[15:40:52]   resolved
+[15:41:02] exp2 run 7/20
+[15:41:13]   detected: REOPENED score 65.5 (HIGH)
+[15:41:25]   resolved
+[15:41:35] exp2 run 8/20
+[15:41:49]   detected: REOPENED score 65.5 (HIGH)
+[15:41:58]   resolved
+[15:42:08] exp2 run 9/20
+[15:42:21]   detected: REOPENED score 65.5 (HIGH)
+[16:08:25]   resolved
+[16:08:35] exp2 run 10/20
+[16:08:52]   detected: REOPENED score 65.5 (HIGH)
+[16:09:04]   resolved
+[16:09:14] exp2 run 11/20
+[16:09:27]   detected: REOPENED score 65.5 (HIGH)
+[16:09:38]   resolved
+[16:09:48] exp2 run 12/20
+[16:10:02]   detected: REOPENED score 65.5 (HIGH)
+[16:10:14]   resolved
+[16:10:24] exp2 run 13/20
+[16:10:38]   detected: REOPENED score 65.5 (HIGH)
+[16:10:50]   resolved
+[16:11:00] exp2 run 14/20
+[16:11:19]   detected: REOPENED score 65.5 (HIGH)
+[16:11:31]   resolved
+[16:11:41] exp2 run 15/20
+[16:11:51]   detected: REOPENED score 65.5 (HIGH)
+[16:12:02]   resolved
+[16:12:12] exp2 run 16/20
+[16:12:27]   detected: REOPENED score 65.5 (HIGH)
+[16:12:41]   resolved
+[16:12:51] exp2 run 17/20
+[16:13:14]   detected: REOPENED score 65.5 (HIGH)
+[16:13:23]   resolved
+[16:13:33] exp2 run 18/20
+[16:13:47]   detected: REOPENED score 65.5 (HIGH)
+[16:13:55]   resolved
+[16:14:05] exp2 run 19/20
+[16:14:18]   detected: REOPENED score 65.5 (HIGH)
+[16:14:26]   resolved
+[16:14:36] exp2 run 20/20
+[16:14:49]   detected: REOPENED score 65.5 (HIGH)
+[16:14:59]   resolved
+[16:14:59] done: 20/20 ok -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-experiments\runs.jsonl
+exp2 exit 0
+[16:15:02] exp3 run 1/20
+[16:18:00]   detected: REOPENED score 59.5 (HIGH)
+[16:18:08]   resolved
+[16:18:18] exp3 run 2/20
+[16:18:26]   detected: REOPENED score 59.5 (HIGH)
+[16:18:30]   resolved
+[16:18:40] exp3 run 3/20
+[16:18:48]   detected: REOPENED score 59.5 (HIGH)
+[16:18:57]   resolved
+[16:19:07] exp3 run 4/20
+[16:19:13]   detected: REOPENED score 59.5 (HIGH)
+[16:19:20]   resolved
+[16:19:30] exp3 run 5/20
+[16:19:41]   detected: REOPENED score 59.5 (HIGH)
+[16:19:51]   resolved
+[16:20:01] exp3 run 6/20
+[16:20:09]   detected: REOPENED score 59.5 (HIGH)
+[16:20:18]   resolved
+[16:20:28] exp3 run 7/20
+[16:20:41]   detected: REOPENED score 59.5 (HIGH)
+[16:20:48]   resolved
+[16:20:58] exp3 run 8/20
+[16:21:05]   detected: REOPENED score 59.5 (HIGH)
+[16:21:12]   resolved
+[16:21:22] exp3 run 9/20
+[16:21:29]   detected: REOPENED score 59.5 (HIGH)
+[16:21:36]   resolved
+[16:21:46] exp3 run 10/20
+[16:22:01]   detected: REOPENED score 59.5 (HIGH)
+[16:22:12]   resolved
+[16:22:22] exp3 run 11/20
+[16:22:35]   detected: REOPENED score 59.5 (HIGH)
+[16:22:47]   resolved
+[16:22:57] exp3 run 12/20
+[16:23:03]   detected: REOPENED score 59.5 (HIGH)
+[16:23:20]   resolved
+[16:31:12] exp3 run 13/20
+[16:42:46]   FAILED: RetryError: Timeout of 120.0s exceeded, last exception: HTTPSConnectionPool(host='storage.googleapis.com', port=443): Max retries exceeded with url: /storage/v1/b/secmon-exp3-511004?projection=noAcl&prettyPrint=false (Caused by NameResolutionError("HTTPSConnection(host='storage.googleapis.com', port=443): Failed to resolve 'storage.googleapis.com' ([Errno 11001] getaddrinfo failed)"))
+[02:38:33] exp3 run 14/20
+[02:39:24]   detected: REOPENED score 59.5 (HIGH)
+[02:39:35]   resolved
+[02:39:45] exp3 run 15/20
+[02:39:52]   detected: REOPENED score 59.5 (HIGH)
+[02:39:58]   resolved
+[02:40:08] exp3 run 16/20
+[02:40:16]   detected: REOPENED score 59.5 (HIGH)
+[02:40:24]   resolved
+[02:40:34] exp3 run 17/20
+[02:40:43]   detected: REOPENED score 59.5 (HIGH)
+[02:40:50]   resolved
+[02:41:00] exp3 run 18/20
+[02:41:07]   detected: REOPENED score 59.5 (HIGH)
+[02:41:14]   resolved
+[02:41:24] exp3 run 19/20
+[02:41:31]   detected: REOPENED score 59.5 (HIGH)
+[02:41:35]   resolved
+[02:41:45] exp3 run 20/20
+[02:41:56]   detected: REOPENED score 59.5 (HIGH)
+[02:42:10]   resolved
+[02:42:10] done: 19/20 ok -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-experiments\runs.jsonl
+exp3 exit 1
+[02:42:13] exp4 run 1/5
+[02:42:27]   detected: score 61.5 (HIGH)
+[02:42:30]   key b145b970… deleted
+[02:42:40] exp4 run 2/5
+[02:42:52]   detected: score 61.5 (HIGH)
+[02:42:54]   key 60efa0b3… deleted
+[02:43:04] exp4 run 3/5
+[02:43:12]   detected: score 61.5 (HIGH)
+[02:43:15]   key 16f626eb… deleted
+[02:43:25] exp4 run 4/5
+[02:43:33]   detected: score 61.5 (HIGH)
+[02:43:36]   key b802d1a2… deleted
+[02:43:46] exp4 run 5/5
+[02:47:44]   detected: score 61.5 (HIGH)
+[02:47:48]   key 4ebd0388… deleted
+[02:47:48] done: 5/5 ok -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-experiments\runs.jsonl
+exp4 exit 0
+[02:47:51] exp5 run 1/5
+[02:47:53] created bucket secmon-exp5-deve-511004
+[02:47:55] created bucket secmon-exp5-prod-511004
+[02:48:11]   detected: OPEN score 59.5 (HIGH)
+[02:48:21]   resolved
+[02:48:28]   detected: OPEN score 69.5 (HIGH)
+[02:48:38]   resolved
+[02:48:48] exp5 run 2/5
+[02:48:57]   detected: REOPENED score 59.5 (HIGH)
+[02:49:05]   resolved
+[02:49:19]   detected: REOPENED score 69.5 (HIGH)
+[02:49:26]   resolved
+[02:49:36] exp5 run 3/5
+[02:49:44]   detected: REOPENED score 59.5 (HIGH)
+[02:49:48]   resolved
+[02:49:58]   detected: REOPENED score 69.5 (HIGH)
+[02:50:05]   resolved
+[02:50:15] exp5 run 4/5
+[02:50:21]   detected: REOPENED score 59.5 (HIGH)
+[02:50:29]   resolved
+[02:50:37]   detected: REOPENED score 69.5 (HIGH)
+[02:50:43]   resolved
+[02:50:53] exp5 run 5/5
+[02:51:01]   detected: REOPENED score 59.5 (HIGH)
+[02:51:12]   resolved
+[02:51:22]   detected: REOPENED score 69.5 (HIGH)
+[02:51:28]   resolved
+[02:51:28] done: 5/5 ok -> D:\Projects\MCS\gcp-cloud-security-monitor\experiments\results\2026-11-28-phase12-experiments\runs.jsonl
+exp5 exit 0
+BATCH_DONE

@@ -1,0 +1,158 @@
+{
+  "exp3/detected/ingestion_s": {
+    "n": 1,
+    "min": 20.46,
+    "median": 20.46,
+    "mean": 20.46,
+    "p95": 20.46,
+    "max": 20.46,
+    "stdev": 0.0
+  },
+  "exp3/detected/pipeline_s": {
+    "n": 1,
+    "min": 9.51,
+    "median": 9.51,
+    "mean": 9.51,
+    "p95": 9.51,
+    "max": 9.51,
+    "stdev": 0.0
+  },
+  "exp3/detected/finding_recorded_s": {
+    "n": 1,
+    "min": 29.97,
+    "median": 29.97,
+    "mean": 29.97,
+    "p95": 29.97,
+    "max": 29.97,
+    "stdev": 0.0
+  },
+  "exp3/resolved/ingestion_s": {
+    "n": 1,
+    "min": 11.52,
+    "median": 11.52,
+    "mean": 11.52,
+    "p95": 11.52,
+    "max": 11.52,
+    "stdev": 0.0
+  },
+  "exp3/resolved/pipeline_s": {
+    "n": 1,
+    "min": 0.98,
+    "median": 0.98,
+    "mean": 0.98,
+    "p95": 0.98,
+    "max": 0.98,
+    "stdev": 0.0
+  },
+  "exp3/resolved/finding_recorded_s": {
+    "n": 1,
+    "min": 12.5,
+    "median": 12.5,
+    "mean": 12.5,
+    "p95": 12.5,
+    "max": 12.5,
+    "stdev": 0.0
+  },
+  "exp1/detected/ingestion_s": {
+    "n": 1,
+    "min": 7.98,
+    "median": 7.98,
+    "mean": 7.98,
+    "p95": 7.98,
+    "max": 7.98,
+    "stdev": 0.0
+  },
+  "exp1/detected/pipeline_s": {
+    "n": 1,
+    "min": 0.18,
+    "median": 0.18,
+    "mean": 0.18,
+    "p95": 0.18,
+    "max": 0.18,
+    "stdev": 0.0
+  },
+  "exp1/detected/finding_recorded_s": {
+    "n": 1,
+    "min": 8.16,
+    "median": 8.16,
+    "mean": 8.16,
+    "p95": 8.16,
+    "max": 8.16,
+    "stdev": 0.0
+  },
+  "exp1/resolved/ingestion_s": {
+    "n": 1,
+    "min": 5.84,
+    "median": 5.84,
+    "mean": 5.84,
+    "p95": 5.84,
+    "max": 5.84,
+    "stdev": 0.0
+  },
+  "exp1/resolved/pipeline_s": {
+    "n": 1,
+    "min": 0.22,
+    "median": 0.22,
+    "mean": 0.22,
+    "p95": 0.22,
+    "max": 0.22,
+    "stdev": 0.0
+  },
+  "exp1/resolved/finding_recorded_s": {
+    "n": 1,
+    "min": 6.06,
+    "median": 6.06,
+    "mean": 6.06,
+    "p95": 6.06,
+    "max": 6.06,
+    "stdev": 0.0
+  },
+  "all/detected/finding_recorded_s": {
+    "n": 2,
+    "min": 8.16,
+    "median": 19.07,
+    "mean": 19.07,
+    "p95": 29.97,
+    "max": 29.97,
+    "stdev": 15.42
+  },
+  "alerts": {
+    "total": 5,
+    "by_status": {
+      "SUPPRESSED": 3,
+      "SENT": 2
+    },
+    "sent_latency_s": {
+      "n": 2,
+      "min": 8.61,
+      "median": 19.85,
+      "mean": 19.85,
+      "p95": 31.08,
+      "max": 31.08,
+      "stdev": 15.89
+    }
+  },
+  "reliability": {
+    "experiment_events": 4,
+    "events_found_in_bigquery": 4,
+    "events_with_more_than_one_row": 0,
+    "runs_ok": 2,
+    "runs_failed": 0
+  },
+  "h1": {
+    "scan_duration_s": {
+      "n": 720,
+      "min": 6.16,
+      "median": 20.25,
+      "mean": 23.18,
+      "p95": 42.56,
+      "max": 114.8,
+      "stdev": 11.51
+    },
+    "interval_s": 3600.0,
+    "periodic_expected_s": 1823.2,
+    "periodic_p95_s": 3462.6,
+    "event_driven_detect_median_s": 19.07,
+    "event_driven_detect_p95_s": 29.97
+  }
+}

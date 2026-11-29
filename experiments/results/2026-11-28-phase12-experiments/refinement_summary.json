@@ -1,0 +1,90 @@
+{
+  "ctx-1.0": {
+    "storage002_score": 69.5,
+    "storage002_band": "HIGH",
+    "target_fixed": false,
+    "others_mean_abs_delta": 0.0,
+    "others_max_abs_delta": 0.0,
+    "others_changed": 0,
+    "kendall_tau_all_vs_ctx": 1.0,
+    "exp5_differences": [
+      20.0,
+      14.0,
+      14.0,
+      14.0
+    ],
+    "exp6_monotonic": true,
+    "exp6_scores": [
+      49.5,
+      63.5,
+      79.0,
+      85.5
+    ]
+  },
+  "R-a override": {
+    "storage002_score": 89.0,
+    "storage002_band": "CRITICAL",
+    "target_fixed": true,
+    "others_mean_abs_delta": 1.5,
+    "others_max_abs_delta": 19.5,
+    "others_changed": 1,
+    "kendall_tau_all_vs_ctx": 0.6782,
+    "exp5_differences": [
+      39.5,
+      14.0,
+      14.0,
+      14.0
+    ],
+    "exp6_monotonic": true,
+    "exp6_scores": [
+      49.5,
+      63.5,
+      79.0,
+      85.5
+    ]
+  },
+  "R-b category weights": {
+    "storage002_score": 81.2,
+    "storage002_band": "CRITICAL",
+    "target_fixed": true,
+    "others_mean_abs_delta": 1.26,
+    "others_max_abs_delta": 11.700000000000003,
+    "others_changed": 2,
+    "kendall_tau_all_vs_ctx": 0.8161,
+    "exp5_differences": [
+      29.0,
+      14.0,
+      14.0,
+      14.0
+    ],
+    "exp6_monotonic": true,
+    "exp6_scores": [
+      49.5,
+      63.5,
+      79.0,
+      85.5
+    ]
+  },
+  "R-c CRITICAL floor": {
+    "storage002_score": 90.0,
+    "storage002_band": "CRITICAL",
+    "target_fixed": true,
+    "others_mean_abs_delta": 0.0,
+    "others_max_abs_delta": 0.0,
+    "others_changed": 0,
+    "kendall_tau_all_vs_ctx": 0.8391,
+    "exp5_differences": [
+      20.0,
+      14.0,
+      14.0,
+      14.0
+    ],
+    "exp6_monotonic": true,
+    "exp6_scores": [
+      49.5,
+      63.5,
+      79.0,
+      85.5
+    ]
+  }
+}

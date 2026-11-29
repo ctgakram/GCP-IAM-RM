@@ -104,7 +104,15 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Threat model, security tests, rate limiting, CORS/headers review
 
 ## Phase 12: Research experiments
-- [ ] Experiments 1–7, sensitivity analysis, cost measurement
+- [x] Runner + analysis with server-side timestamps (`experiment_detection.py`, `analyze_phase12.py`)
+- [x] Exp. 1–3 (n = 20 each; 1 run lost to a laptop DNS outage, no change made), Exp. 4 (n = 5, SA-002), Exp. 5 on real labelled buckets (5 pairs): 74 detections, median 4.76 s, p95 12.16 s
+- [x] Alert latency with e-mail (n = 9 sent, 65 suppressed by cooldown); reliability 141/141 events, 0 failures
+- [x] H1 baseline from 720 observed scheduled scans (expected 30 min vs median 4.8 s)
+- [x] Exp. 7 × 10 with execution enabled, all VERIFIED (median 11.5 s event → verified); execution disabled again (verified)
+- [x] STORAGE-002 refinements evaluated (R-a recommended, not applied); report figures and chapters updated
+- [x] All test resources deleted (verified)
+- [ ] Cost (RQ4): waiting for the Billing report CSV in `experiments/results/billing/`
+- [ ] Exp. 6 stays computed (Owner to a real external user needs an invitation); SA-001 old-key case stays synthetic
 
 ## Phase 13: Documentation & thesis material
 - [ ] All docs complete; figures regenerated from results

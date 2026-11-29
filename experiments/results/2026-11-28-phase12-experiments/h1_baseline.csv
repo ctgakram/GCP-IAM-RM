@@ -1,0 +1,3 @@
+model,expected_s,p95_s
+"periodic (hourly scan, observed duration)",1823.2,3462.6
+event-driven (observed),4.76,12.16
