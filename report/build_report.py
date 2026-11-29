@@ -130,6 +130,9 @@ H1 = S12["h1"]
 ALERT12 = S12["alerts"]
 REL12 = S12["reliability"]
 EXP5_REAL_DIFF = float(SC12["exp5-production"]["risk_score"]) - float(SC12["exp5-development"]["risk_score"])
+COST = json.loads((RES / "billing" / "cost_summary.json").read_text("utf-8"))
+BILL, VOL, CD = COST["observed"]["billing"], COST["observed"]["volumes"], COST["derived"]
+COST_DAYS = COST["period"]["days"]
 EXP_NAMES = {"exp1": "1 Owner → test SA", "exp2": "2 Editor → test SA", "exp3": "3 Public bucket",
              "exp4": "4 SA key created", "exp5-development": "5 Public bucket, development",
              "exp5-production": "5 Public bucket, production"}
@@ -315,8 +318,8 @@ def acknowledgement(r: Report):
 ABSTRACT = (
     "Misconfigured identity and access management (IAM) is a frequent cause of cloud security "
     "incidents, yet rule-based monitors usually assign each violation a fixed severity. This "
-    "project designs and implements a lightweight, event-driven monitoring platform for Google "
-    "Cloud that detects ten selected IAM and configuration risks, scores each finding with an "
+    "project designs and implements an event-driven monitoring platform for Google "
+    "Cloud that detects ten IAM and configuration risks, scores each finding with an "
     "explainable context-aware 0–100 model of six weighted factors, alerts, and supports "
     f"approval-gated remediation. In a laboratory project, {DET12['n']} real misconfigurations were detected a "
     f"median of {DET12['median']:.1f} s (p95 {DET12['p95']:.1f} s) after the audit-log event, "
@@ -326,7 +329,8 @@ ABSTRACT = (
     f"with a static severity baseline, the context-aware model produced {DISTINCT_CTX} instead of "
     f"{DISTINCT_BASE} distinct scores for {N_FIND} labelled findings and separated an identical "
     f"violation by {EXP5_REAL_DIFF:.0f} points between real development and production buckets. "
-    "<<Add one sentence on operating cost (RQ4) once the billing data is analysed.>>"
+    f"Operating cost was USD {BILL['usage_cost_usd']:.2f} over {COST_DAYS} days, offset by "
+    "credits."
 )
 
 
@@ -1232,9 +1236,32 @@ def ch8():
         B("h2", "Operational Cost (RQ4)"),
         B("p", "The architecture was designed for low idle cost: all compute scales to zero, "
                "there are no virtual machines, load balancers or NAT gateways, BigQuery tables are "
-               "partitioned with expiry, and Data Access logs are off. <<Observed billing for the "
-               "laboratory period (Billing report export), cost per month, per 1,000 events and per "
-               "finding, with observed / estimated / assumed figures kept separate.>>"),
+               "partitioned with expiry, and Data Access logs are off. The Cloud Billing report "
+               f"for the laboratory project ({COST['period']['start']} to "
+               f"{COST['period']['end']}, {COST_DAYS} days, all phases including the Phase 12 "
+               f"experiments) shows a usage cost of USD {BILL['usage_cost_usd']:.2f} before "
+               f"credits, credits of USD {-BILL['other_savings_usd']:.2f}, and a net charge of "
+               f"USD {BILL['net_unrounded_usd']:.6f}, which rounds to USD 0.00 "
+               "({tbl:cost})."),
+        B("table", "cost", "Operating cost of the laboratory deployment",
+          ["Quantity", "Value", "Type"],
+          [["Usage cost before credits", f"USD {BILL['usage_cost_usd']:.2f}", "Observed (billing export)"],
+           ["Credits", f"USD {BILL['other_savings_usd']:.2f}", "Observed (billing export)"],
+           ["Net charge", f"USD {BILL['net_unrounded_usd']:.6f}", "Observed (billing export)"],
+           ["Distinct events processed", f"{VOL['events']}", "Observed (BigQuery)"],
+           ["Findings recorded", f"{VOL['findings']} ({VOL['real_findings']} real)", "Observed (BigQuery)"],
+           ["Cost per month (before credits)", f"USD {CD['gross_per_month_usd']:.2f}", "Derived"],
+           ["Cost per 1,000 events (before credits)", f"USD {CD['gross_per_1000_events_usd']:.2f}", "Derived"],
+           ["Cost per finding (before credits)", f"USD {CD['gross_per_finding_usd']:.3f}", "Derived"]]),
+        B("p", "The derived figures are averages over the whole period, not marginal costs. Most "
+               "of the cost is fixed (the hourly inventory scan, scheduler jobs and stored data) and "
+               "does not grow with the event count, so the cost per 1,000 events is an upper bound "
+               "for this volume and would fall as volume rises. The export is grouped by project, "
+               "so the cost cannot be attributed to individual services, and billing data for the "
+               "last day may be incomplete. The figures apply to one small project with low event "
+               "volume; an organisation-wide deployment with many projects and frequent changes "
+               "was not measured. **For the laboratory workload, RQ4 is answered: the platform ran "
+               "for under one US dollar in total before credits.**"),
         B("h2", "Summary of Findings"),
         B("table", "summary", "Status of the hypotheses",
           ["Hypothesis", "Evidence", "Status"],
@@ -1249,7 +1276,11 @@ def ch8():
            ["H3 remediation reduces response latency",
             f"Verified secure state in median "
             f"{float(REM12['event -> verified secure state']['median']):.1f} s (n = 10)",
-            "Supported vs periodic + manual; human-response baseline not measured"]],
+            "Supported vs periodic + manual; human-response baseline not measured"],
+           ["RQ4 operating cost (no hypothesis)",
+            f"USD {BILL['usage_cost_usd']:.2f} before credits over {COST_DAYS} days "
+            f"(≈ USD {CD['gross_per_month_usd']:.2f} per month); net charge ≈ USD 0",
+            "Answered for the laboratory workload (observed)"]],
           widths=[4.0, 7.2, 3.8]),
     ]
 
@@ -1322,7 +1353,11 @@ def ch10():
                "sensitive data was confirmed and a targeted refinement (R-a) was identified. The "
                "work also showed that audit-log-driven detection alone misses provider-created "
                "defaults, so event and inventory sources should be combined."),
-        B("p", "<<RQ4: one or two sentences on the observed operating cost.>>"),
+        B("p", f"For RQ4, the whole laboratory deployment cost USD {BILL['usage_cost_usd']:.2f} "
+               f"before credits over {COST_DAYS} days (about USD {CD['gross_per_month_usd']:.2f} "
+               "per month), and credits covered all of it, so a serverless, scale-to-zero design "
+               "makes continuous IAM monitoring of a small project almost free. Costs at "
+               "organisation scale remain to be measured."),
         B("h2", "Future Work"),
         B("bullets", [
             "Adopt and evaluate refinement R-a as ctx-1.1, and obtain independent expert rankings "

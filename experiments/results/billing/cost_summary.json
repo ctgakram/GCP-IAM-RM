@@ -1,0 +1,36 @@
+{
+  "period": {
+    "start": "2026-10-08",
+    "end": "2026-11-29",
+    "days": 53,
+    "note": "billing export covers 2026-10-01..2026-11-30; costs for the last ~24 h may be incomplete (billing data latency)"
+  },
+  "observed": {
+    "billing": {
+      "file": "Projukti Next Billing_Reports, 2026-10-01 \u2014 2026-11-30.csv",
+      "usage_cost_usd": 0.92,
+      "negotiated_savings_usd": 0.0,
+      "savings_programs_usd": 0.0,
+      "other_savings_usd": -0.92,
+      "net_unrounded_usd": 3.8e-05,
+      "net_subtotal_usd": 0.0,
+      "tax_usd": 0.0
+    },
+    "volumes": {
+      "events": 282,
+      "event_rows": 309,
+      "findings": 36,
+      "real_findings": 22,
+      "alert_decisions": 100,
+      "remediations": 13
+    }
+  },
+  "derived": {
+    "gross_per_month_usd": 0.5284,
+    "net_per_month_usd": 2.2e-05,
+    "gross_per_1000_events_usd": 3.262411,
+    "gross_per_finding_usd": 0.025556,
+    "gross_per_day_usd": 0.0174,
+    "note": "averages over the whole lab period: cost is mostly fixed (hourly inventory scans, idle storage), so per-event figures are upper bounds on marginal cost"
+  }
+}

@@ -111,7 +111,7 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [x] Exp. 7 × 10 with execution enabled, all VERIFIED (median 11.5 s event → verified); execution disabled again (verified)
 - [x] STORAGE-002 refinements evaluated (R-a recommended, not applied); report figures and chapters updated
 - [x] All test resources deleted (verified)
-- [ ] Cost (RQ4): waiting for the Billing report CSV in `experiments/results/billing/`
+- [x] Cost (RQ4): USD 0.92 before credits over 53 days (≈ 0.53/month), net ≈ 0; `scripts/analyze_cost.py` → `experiments/results/billing/cost_summary.json`
 - [ ] Exp. 6 stays computed (Owner to a real external user needs an invitation); SA-001 old-key case stays synthetic
 
 ## Phase 13: Documentation & thesis material

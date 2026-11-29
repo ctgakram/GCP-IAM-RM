@@ -77,6 +77,26 @@ else, but it ignores context (the same finding in development would also score 9
 Exp. 5/6 behaviour is kept by all three. ctx-1.0 remains deployed; adopting a refinement is a
 team decision (would be `ctx-1.1`).
 
+## Cost (RQ4)
+
+Source: Cloud Billing report export by the project owner, grouped by project
+(`../billing/`, analysed with `scripts/analyze_cost.py` → `../billing/cost_summary.json`).
+The lab period was 2026-10-08 to 2026-11-29 (53 days, all phases).
+
+| Quantity | Value | Type |
+|---|---|---|
+| Usage cost before credits | USD 0.92 | observed |
+| Credits | USD -0.92 | observed |
+| Net charge | USD 0.000038 (shows as 0.00) | observed |
+| Distinct events / findings | 282 / 36 (22 real) | observed (BigQuery) |
+| Per month, before credits | USD 0.53 | derived |
+| Per 1,000 events, before credits | USD 3.26 | derived |
+| Per finding, before credits | USD 0.026 | derived |
+
+The derived figures are period averages. The cost is mostly fixed (hourly scan, storage), so
+per-event figures are upper bounds on the marginal cost. The project-level export can't
+attribute cost to services, and the last day of billing data may be incomplete.
+
 ## Caveats
 
 - One lab project, test principals that are internal service accounts, and empty buckets.
