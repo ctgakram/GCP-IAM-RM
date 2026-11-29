@@ -364,7 +364,74 @@ def p12_refinements() -> None:
     save(fig, "fig_p12_refinements.png")
 
 
+P10 = "2026-11-29-phase10-benchmark"
+
+
+def p10_throughput() -> None:
+    if not (RESULTS / P10 / "lab_by_run.csv").exists():
+        return
+    lab = [r for r in read_csv(f"{P10}/lab_by_run.csv") if r["workload"] == "unique"]
+    loc = read_csv(f"{P10}/local_by_size.csv")
+    sizes = [int(r["size"]) for r in lab]
+    labels = [f"{s:,}" for s in sizes]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.2, 2.9))
+    x = range(len(sizes))
+    lab_tp = [float(r["throughput_ev_s"]) for r in lab]
+    loc_tp = [float(r["throughput_ev_s_median"]) for r in loc]
+    a1.bar([i - 0.2 for i in x], lab_tp, 0.4, color=BLUE, label="lab (deployed, 3 instances max)")
+    a1.bar([i + 0.2 for i in x], loc_tp, 0.4, color=GREY, label="local (1 worker, no I/O)")
+    for i in x:
+        a1.text(i - 0.2, lab_tp[i] + 4, f"{lab_tp[i]:.0f}", ha="center", fontsize=7)
+    a1.set_xticks(list(x), labels)
+    a1.set_xlabel("batch size (events)")
+    a1.set_ylabel("throughput (events/s)")
+    a1.set_title("(a) Throughput", fontsize=10)
+    a1.legend(frameon=False, fontsize=7, loc="upper left")
+    a1.set_ylim(0, max(loc_tp) * 1.35)
+    p50 = [float(r["latency_s_p50"]) for r in lab]
+    p95 = [float(r["latency_s_p95"]) for r in lab]
+    a2.plot(list(x), p50, "o-", color=BLUE, label="p50")
+    a2.plot(list(x), p95, "s--", color=ORANGE, label="p95")
+    a2.set_yscale("log")
+    a2.set_xticks(list(x), labels)
+    a2.set_xlabel("batch size (events)")
+    a2.set_ylabel("publish → processed (s, log)")
+    a2.set_title("(b) Lab latency", fontsize=10)
+    a2.legend(frameon=False, fontsize=8)
+    fig.tight_layout()
+    save(fig, "fig_p10_throughput_latency.png")
+
+
+def p10_responses() -> None:
+    if not (RESULTS / P10 / "lab_by_run.csv").exists():
+        return
+    rows = read_csv(f"{P10}/lab_by_run.csv")
+    labels = [f"{int(r['size']):,}" + ("\nrepeat" if r["workload"] == "repeat" else "") for r in rows]
+    parts = [("http_2xx", "200 processed / duplicate", BLUE), ("http_409", "409 in progress", GREY),
+             ("http_429", "429 no instance", ORANGE), ("http_5xx", "500 (aborted / contention)",
+                                                       "#a50021")]
+    fig, ax = plt.subplots(figsize=(7.0, 2.9))
+    x = range(len(rows))
+    bottom = [0.0] * len(rows)
+    for key, label, color in parts:
+        vals = [float(r[key]) / float(r["messages"]) for r in rows]
+        ax.bar(list(x), vals, 0.6, bottom=bottom, color=color, label=label)
+        bottom = [b + v for b, v in zip(bottom, vals, strict=True)]
+    for i, r in enumerate(rows):
+        dl = float(r["dead_lettered"])
+        if dl:
+            ax.text(i, bottom[i] + 0.05, f"{dl:.0f} dead-\nlettered", ha="center", fontsize=7)
+    ax.set_xticks(list(x), labels)
+    ax.set_xlabel("batch size (events)")
+    ax.set_ylabel("push requests per message")
+    ax.legend(frameon=False, fontsize=7, ncol=2, loc="upper left")
+    ax.set_ylim(0, max(bottom) * 1.35)
+    save(fig, "fig_p10_responses.png")
+
+
 def main() -> None:
+    p10_throughput()
+    p10_responses()
     p12_detection()
     p12_h1()
     p12_remediation()

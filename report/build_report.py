@@ -130,6 +130,20 @@ H1 = S12["h1"]
 ALERT12 = S12["alerts"]
 REL12 = S12["reliability"]
 EXP5_REAL_DIFF = float(SC12["exp5-production"]["risk_score"]) - float(SC12["exp5-development"]["risk_score"])
+# ---------------------------------------------------------------- Phase 10 (observed)
+P10 = "2026-11-29-phase10-benchmark"
+LAB10 = rows(f"{P10}/lab_by_run.csv")
+LAB10U = [r for r in LAB10 if r["workload"] == "unique"]
+LAB10R = next(r for r in LAB10 if r["workload"] == "repeat")
+LOC10 = rows(f"{P10}/local_by_size.csv")
+REPLAY10 = json.loads((RES / P10 / "lab" / "replay.json").read_text("utf-8"))
+LAB10BY = {int(r["size"]): r for r in LAB10U}
+
+
+def _i(v):
+    return f"{int(float(v)):,}"
+
+
 COST = json.loads((RES / "billing" / "cost_summary.json").read_text("utf-8"))
 BILL, VOL, CD = COST["observed"]["billing"], COST["observed"]["volumes"], COST["derived"]
 COST_DAYS = COST["period"]["days"]
@@ -986,6 +1000,12 @@ def ch7():
             "immediately after the dry run and records every timestamp of the remediation record.",
             "**Periodic baseline (H1):** the durations of 720 scheduled hourly scans over 30 days, "
             "taken from the Cloud Run request logs.",
+            "**Throughput:** `scripts/benchmark_lab.py` publishes synthetic batches to the "
+            "deployed pipeline and `scripts/benchmark_local.py` runs them in process; "
+            "`scripts/analyze_phase10.py` combines BigQuery timestamps, Cloud Run request logs "
+            "and Cloud Monitoring. On the laptop, Windows power throttling was disabled for the "
+            "benchmark process, because it otherwise moved the process to efficiency cores "
+            "and cut throughput by about 2.4 times mid-run.",
         ]),
         B("p", "Each result set is stored under `experiments/results/` with a README stating "
                "whether the data are observed, computed or modelled; all figures are regenerated "
@@ -1119,8 +1139,80 @@ def ch8():
            ["Phase 3: malformed message", "Rejected (400) on 5 deliveries, then dead-lettered"],
            ["Phase 8: real duplicate delivery by Eventarc", "One finding transition, one alert"]],
           widths=[8.0, 7.0]),
-        B("p", "<<Phase 10: throughput benchmark with 100, 500, 1,000, 5,000 and 10,000 "
-               "synthetic events (throughput, latency distribution, error rate, resource use).>>"),
+        B("h2", "Throughput Under Load"),
+        B("p", "Synthetic batches of 100, 500, 1,000, 5,000 and 10,000 events, with 5% of the "
+               "events delivered twice, were published to the events topic in a single burst "
+               "and processed by the deployed analyzer (Cloud Run, at most three instances, "
+               "concurrency 80, 1 vCPU and 512 MiB each). Each event had its own principal or "
+               "resource, so every event created its own findings. The same batches were also "
+               "run in process on the authors' laptop with in-memory stores, three times each, "
+               "to separate the cost of the analyzer code from that of the cloud services. The "
+               "audit-log and ingestion leg is not part of this test; it was measured in Phase "
+               "12. Latency is from publication (laptop clock, within about 0.6 s of Google "
+               "time) to the analyzer's processing timestamp. Response codes come from the Cloud "
+               "Run request logs, resource use from Cloud Monitoring (observed) "
+               "({tbl:bench}, {fig:bench})."),
+        B("table", "bench", "Throughput benchmark of the deployed analyzer (observed)",
+          ["Events", "Processed", "Drain (s)", "Events/s", "p50 (s)", "p95 (s)", "HTTP 429",
+           "HTTP 500", "Dead-lettered", "Local events/s"],
+          [[_i(r["size"]),
+            _i(r["processed_in_run"]) + (f" (+{r['recovered_by_replay']})"
+                                         if int(r["recovered_by_replay"]) else ""),
+            f"{float(r['drain_s']):.0f}", f"{float(r['throughput_ev_s']):.0f}",
+            f"{float(r['latency_s_p50']):.1f}", f"{float(r['latency_s_p95']):.1f}",
+            _i(r["http_429"]), _i(r["http_5xx"]), _i(r["dead_lettered"]),
+            f"{float(lo['throughput_ev_s_median']):.0f}"]
+           for r, lo in zip(LAB10U, LOC10, strict=True)],
+          widths=[1.4, 1.9, 1.4, 1.4, 1.2, 1.2, 1.5, 1.5, 1.9, 1.6]),
+        B("figure", "bench", "Throughput and latency by batch size (observed)",
+          FIG / "fig_p10_throughput_latency.png"),
+        B("p", "Up to 1,000 events, every event was processed exactly once within "
+               f"{float(LAB10BY[1000]['drain_s']):.0f} s, without a single failed request; the "
+               f"100-event batch was slower ({float(LAB10BY[100]['latency_s_p50']):.0f} s "
+               "median) because the analyzer started from zero instances and Pub/Sub raises its "
+               "push rate gradually. In the laboratory the analyzer sustained about "
+               f"{min(float(LAB10BY[s]['throughput_ev_s']) for s in (500, 1000, 5000, 10000)):.0f}"
+               f"–{max(float(LAB10BY[s]['throughput_ev_s']) for s in (500, 1000, 5000, 10000)):.0f}"
+               " events per second, limited by the three-instance cap and by waiting on "
+               "Firestore and BigQuery (about "
+               f"{float(LAB10BY[1000]['firestore_writes_per_event']):.1f} Firestore writes per "
+               "event) rather than by CPU (instance CPU utilisation p99 at most "
+               f"{max(float(r['cpu_util_p99_max']) for r in LAB10U) * 100:.0f}%, memory at most "
+               f"{max(float(r['mem_util_p99_max']) for r in LAB10U) * 100:.0f}%): the same code "
+               "processed about "
+               f"{float(LOC10[0]['throughput_ev_s_median']):.0f} events per second on one laptop "
+               f"core ({float(LOC10[0]['latency_ms_p50_median']):.1f} ms median) and never "
+               "failed (0 errors in 49,800 local messages)."),
+        B("figure", "benchresp", "Analyzer push responses per published message (observed)",
+          FIG / "fig_p10_responses.png"),
+        B("p", "Beyond 1,000 events the three-instance limit was reached ({fig:benchresp}). "
+               f"For 5,000 events Cloud Run aborted {_i(LAB10BY[5000]['http_5xx'])} requests "
+               "(HTTP 500, 'no available instance') and rejected "
+               f"{_i(LAB10BY[5000]['http_429'])} (HTTP 429); Pub/Sub retried them and all 5,000 "
+               "events were still processed exactly once, with a median latency of "
+               f"{float(LAB10BY[5000]['latency_s_p50']):.0f} s. For 10,000 events "
+               f"{_i(LAB10BY[10000]['http_429'])} requests were rejected and "
+               f"{_i(LAB10BY[10000]['dead_lettered'])} messages used up their five delivery "
+               "attempts and were moved to the dead-letter topic, so "
+               f"{REPLAY10['events_missing_before_replay']} events "
+               f"({REPLAY10['events_missing_before_replay'] / 100:.2f}%) were not processed by "
+               "the pipeline. All of them were found in the dead-letter subscription and "
+               "processed after a manual replay (`scripts/replay_dead_letters.py`), so no event "
+               "was lost silently; recovery, however, needed an operator. Duplicates were "
+               "handled correctly in every batch (HTTP 409 while the first copy was in "
+               "progress, then acknowledged), and BigQuery held exactly one row per event."),
+        B("p", "A worst-case batch of 1,000 events that all updated the same 14 findings "
+               f"produced {_i(LAB10R['http_5xx'])} transaction failures ('failed to commit "
+               "transaction in 5 attempts', Firestore document contention); retries processed "
+               f"every event, with median latency {float(LAB10R['latency_s_p50']):.0f} s. In "
+               "normal operation one binding rarely changes many times per second, but the "
+               "result shows the cost of per-finding transactions under a burst of identical "
+               "changes. Two measurement effects were also observed: BigQuery made some "
+               "streamed rows visible to queries more than 20 minutes after they were written, "
+               "and Cloud Monitoring's request count under-reported requests; both were "
+               "corrected by re-reading the data after the run and counting the request logs. "
+               "These are laboratory results for one small project and one deployment size; "
+               "they do not establish enterprise-scale performance."),
         B("h2", "Risk Scoring: Static Versus Context-Aware (RQ2)"),
         B("h3", "Differentiation"),
         B("p", f"Across the {N_FIND} findings produced by the {N_SCEN} labelled scenarios "
@@ -1302,6 +1394,11 @@ def ch9():
             "organisation node; 20 repetitions per main experiment and 10 for remediation. Test "
             "principals were internal service accounts and test buckets were empty. No claim of "
             "production-scale performance is made.",
+            "**Capacity under bursts.** With at most three analyzer instances, a burst of "
+            "10,000 events exhausted the delivery attempts of "
+            f"{REPLAY10['events_missing_before_replay']} events, which then needed a manual "
+            "dead-letter replay. The benchmark bypassed audit-log delivery and ingestion, "
+            "used synthetic events, and tested one deployment size only.",
             "**Weight subjectivity.** The ctx-1.0 weights and scales are expert judgement. The "
             "sensitivity analysis shows robustness of the ranking, not correctness, and no "
             "ground-truth risk labels or independent expert rankings exist.",
@@ -1363,6 +1460,9 @@ def ch10():
             "Adopt and evaluate refinement R-a as ctx-1.1, and obtain independent expert rankings "
             "of the scenarios to compare both models against.",
             "Measure a human-response baseline for remediation and alert-driven manual repair.",
+            "Make bursts safe without an operator: more analyzer instances or a longer retry "
+            "backoff, an alert on dead-lettered messages and an automated, idempotent replay; "
+            "and reduce Firestore writes per event (about 4.3).",
             "Extend coverage to organisation and folder scopes, more services and further "
             "remediation actions with automated rollback; resolve findings on key deletion.",
             "Add reliable behavioural context (first-time actor, unusual time) once a baseline of "

@@ -212,6 +212,14 @@ gcloud logging read 'resource.labels.service_name=secmon-analyzer AND jsonPayloa
 gcloud pubsub subscriptions pull security-events-dead-letter-inspect --limit=5
 ```
 
+To reprocess dead-lettered events (for example after an overload; processing is idempotent, so
+an event that was in fact processed is only acknowledged as a duplicate), list them, then replay:
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\replay_dead_letters.py --prefix <event-id-prefix>
+backend\.venv\Scripts\python.exe scripts\replay_dead_letters.py --prefix <event-id-prefix> --yes
+```
+
 Stored events are in BigQuery: `SELECT * FROM security_monitor.events ORDER BY processed_at DESC`.
 
 ### Local integration tests (no GCP needed)

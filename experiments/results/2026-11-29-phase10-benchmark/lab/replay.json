@@ -1,0 +1,12 @@
+{
+  "run_id": "11290941u10000",
+  "replayed_at": "2026-11-29T12:31/12:34 UTC (replay finished 12:34:15)",
+  "original_processing_cutoff": "2026-11-29T12:00:00+00:00",
+  "tool": "scripts/replay_dead_letters.py --prefix syn-bench-11290941u10000- --yes",
+  "dead_letter_messages_retrieved": 33,
+  "dead_letter_count_cloud_monitoring": 36,
+  "events_missing_before_replay": 29,
+  "duplicate_copies_among_them": 4,
+  "events_missing_after_replay": 0,
+  "note": "Messages exhausted 5 delivery attempts while Cloud Run returned 429 (max 3 instances). All 29 missing events were found in the dead-letter subscription; after replay all 10,000 are processed exactly once."
+}

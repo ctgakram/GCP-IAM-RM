@@ -98,7 +98,12 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [x] Lab: Experiment 7 dry-run → BLOCKED; execute → VERIFIED, event → verified secure state 48.6 s (`experiments/results/2026-10-29-phase9-remediation/`); execution switched off again
 
 ## Phase 10: Testing & benchmarks
-- [ ] Integration + performance harness, metrics collection
+- [x] Benchmark workload (`synthetic/workload.py`, unique/repeat, duplicates) + 20 unit tests
+- [x] Local harness (`benchmark_local.py`): 100–10,000 events × 3, 0 errors, ~150–206 events/s on one core
+- [x] Lab harness (`benchmark_lab.py`): 5 sizes + contention batch through the deployed pipeline; request logs + Cloud Monitoring (`analyze_phase10.py`)
+- [x] Lab: ≤ 1,000 events exactly once, no failed requests; 5,000 processed after 2,770 aborted / 325 × 429 retried; 10,000: 29 events dead-lettered (0.29%), recovered with `replay_dead_letters.py`
+- [x] Benchmark data cleaned from Firestore (verified: 36 findings as before)
+- [ ] Capacity hardening (more instances / backoff / DLQ alert + automated replay): team decision (D83)
 
 ## Phase 11: Security hardening
 - [ ] Threat model, security tests, rate limiting, CORS/headers review

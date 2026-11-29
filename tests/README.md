@@ -7,7 +7,7 @@ exercise more than one component:
 | Folder | Purpose | Added in |
 |---|---|---|
 | `integration/` | Reserved for cross-service tests. The Phase 3 emulator tests (Pub/Sub → analyzer → Firestore) live in `backend/tests/integration` so they share the backend's imports; run them with `scripts/run_integration_tests.ps1` | Phase 3 ✔ |
-| `performance/` | Synthetic batches of 100 / 500 / 1,000 / 5,000 / 10,000 events | Phase 10 |
+| `performance/` | Synthetic batches of 100 / 500 / 1,000 / 5,000 / 10,000 events: `scripts/benchmark_local.py` (in process) and `scripts/benchmark_lab.py` (deployed pipeline), workload in `backend/synthetic/workload.py`; results in `experiments/results/2026-11-29-phase10-benchmark/` | Phase 10 ✔ |
 | `scenarios/` | Labelled experiment scenarios (owner_grant, public_bucket, ...) with expected outcomes | Phase 10/12 |
 
 Tests that need a real GCP lab project are marked `@pytest.mark.gcp` and are skipped

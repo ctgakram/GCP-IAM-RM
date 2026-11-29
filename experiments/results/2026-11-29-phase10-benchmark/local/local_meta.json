@@ -1,0 +1,23 @@
+{
+  "started": "2026-11-29T09:51:25.800113+00:00",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "processor": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+  "cpu_count": 8,
+  "cpu_mode": "power throttling off: True, high priority: True",
+  "args": {
+    "out": "experiments\\results\\2026-11-29-phase10-benchmark\\local",
+    "sizes": [
+      100,
+      500,
+      1000,
+      5000,
+      10000
+    ],
+    "workload": "unique",
+    "duplicate_rate": 0.05,
+    "repeats": 3,
+    "allow_throttling": false
+  },
+  "status": "OBSERVED (in-process, in-memory stores, one worker)"
+}

@@ -1,0 +1,49 @@
+﻿09:41:23 run 11290941u100: publishing 100 events (5 duplicated)
+  09:41:31 processed 0/100 (rows 0)
+  09:41:43 processed 10/100 (rows 10)
+  09:41:55 processed 100/100 (rows 100)
+  done: 100/100 in 25.9 s (3.87 ev/s), p50 19.506 s, p95 24.845 s, rows 100, codes {'200': 105, '409': 4}
+pause 240 s
+09:49:01 run 11290941u500: publishing 500 events (25 duplicated)
+  09:49:09 processed 155/500 (rows 155)
+  09:49:21 processed 500/500 (rows 500)
+  done: 500/500 in 11.3 s (44.2 ev/s), p50 7.153 s, p95 10.351 s, rows 500, codes {'200': 525, '409': 18}
+pause 240 s
+09:56:22 run 11290941u1000: publishing 1000 events (50 duplicated)
+  09:56:29 processed 168/1000 (rows 168)
+  11:13:20 processed 886/1000 (rows 886)
+  done: 886/1000 in 19.0 s (46.73 ev/s), p50 9.181 s, p95 16.619 s, rows 886, codes {'200': 1050, '409': 26}
+pause 240 s
+11:17:51 run 11290941u5000: publishing 5000 events (250 duplicated)
+  11:18:02 processed 0/5000 (rows 0)
+  11:18:25 processed 194/5000 (rows 194)
+  11:18:36 processed 856/5000 (rows 856)
+  11:18:48 processed 1672/5000 (rows 1672)
+  11:18:59 processed 2252/5000 (rows 2252)
+  11:19:11 processed 2381/5000 (rows 2381)
+  11:19:22 processed 2837/5000 (rows 2837)
+  11:19:33 processed 3336/5000 (rows 3336)
+  11:19:45 processed 3838/5000 (rows 3838)
+  11:19:56 processed 4359/5000 (rows 4359)
+  11:20:07 processed 4710/5000 (rows 4710)
+  11:20:19 processed 4817/5000 (rows 4817)
+  11:20:30 processed 4888/5000 (rows 4888)
+  11:20:41 processed 5000/5000 (rows 5000)
+  done: 5000/5000 in 162.6 s (30.76 ev/s), p50 78.479 s, p95 134.995 s, rows 5000, codes {'200': 5250, '409': 26, '429': 325, '500': 2770}
+pause 240 s
+11:27:44 run 11290941u10000: publishing 10000 events (500 duplicated)
+  11:27:54 processed 189/10000 (rows 189)
+  11:28:05 processed 708/10000 (rows 708)
+  11:28:17 processed 1223/10000 (rows 1223)
+  11:28:28 processed 1757/10000 (rows 1757)
+  11:28:39 processed 2264/10000 (rows 2264)
+  11:28:51 processed 2713/10000 (rows 2713)
+  11:32:21 processed 9971/10000 (rows 9971)
+  done: 9971/10000 in 228.6 s (43.61 ev/s), p50 110.372 s, p95 207.481 s, rows 9971, codes {'200': 10536, '409': 9, '429': 12342, '500': 0}
+12:23:53 run 11291223r1000: publishing 1000 events (50 duplicated)
+  12:24:04 processed 0/1000 (rows 0)
+  12:24:16 processed 140/1000 (rows 140)
+  12:24:28 processed 462/1000 (rows 462)
+  12:24:39 processed 922/1000 (rows 922)
+  12:24:51 processed 1000/1000 (rows 1000)
+  done: 1000/1000 in 46.9 s (21.34 ev/s), p50 31.257 s, p95 43.933 s, rows 1000, codes {'200': 576, '409': 19, '500': 220}

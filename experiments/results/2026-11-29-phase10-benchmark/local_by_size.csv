@@ -1,0 +1,6 @@
+size,repeats,messages,errors_total,duplicates_acked,findings,throughput_ev_s_median,throughput_ev_s_min,throughput_ev_s_max,latency_ms_p50_median,latency_ms_p95_median,latency_ms_p99_median,cpu_ms_per_event_median
+100,3,105,0,15/15,126,205.9,175.9,215.6,4.35,6.05,6.57,5.35
+500,3,525,0,75/75,636,193.7,183.4,202.3,4.47,8.02,11.7,4.73
+1000,3,1050,0,150/150,1273,202.1,88.4,203.2,4.41,10.59,11.47,4.9
+5000,3,5250,0,750/750,6364,154.8,143.4,203.0,4.87,10.98,12.82,6.29
+10000,3,10500,0,1500/1500,12726,149.4,148.3,153.7,4.77,11.89,13.86,6.44
