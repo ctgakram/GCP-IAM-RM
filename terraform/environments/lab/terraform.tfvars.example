@@ -17,3 +17,23 @@ feature_flags = {
   # internet and give the default compute service account Editor (see docs/deployment.md).
   compute_api_enabled = false
 }
+
+# Dashboard users allowed through IAP (roles inside the app: backend/config/access.yaml)
+# dashboard_users = ["admin@example.com"]
+
+# Alert channels (Phase 8). Secrets are NOT set here: add them to Secret Manager with
+# scripts/set_alert_secret.ps1. email_to also receives the Cloud Monitoring dead-letter alert.
+# alerting = {
+#   email_enabled = true
+#   smtp_host     = "smtp.gmail.com"
+#   smtp_username = "sender@example.com"
+#   email_from    = "sender@example.com"
+#   email_to      = "security-team@example.com"
+#   dashboard_url = "http://localhost:3000"
+# }
+
+# Capacity and dead-letter handling (Phase 11, D83; defaults shown)
+# analyzer_max_instances       = 10
+# pubsub_max_delivery_attempts = 5
+# pubsub_retry_maximum_backoff = "600s"
+# dead_letter_replay_schedule  = "*/30 * * * *"   # "" disables the scheduled replay

@@ -18,7 +18,7 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | `secmon-ingestion` | Ingestion Cloud Run service | `roles/pubsub.publisher` | topic `security-events` only | Publish normalized events. Nothing else. |
 | `secmon-analyzer` | Analyzer Cloud Run service | `roles/datastore.user` | project | Read/write findings, assets and dedup records in Firestore. Firestore has no per-collection IAM. |
 | | | `roles/cloudasset.viewer` | project | Read current IAM policies and resource metadata from Cloud Asset Inventory for context enrichment. |
-| | | `roles/iam.securityReviewer` | project | Read IAM policies and service-account key metadata. This is read-only and has **no** permission to change IAM. *Approximation:* broader than strictly needed; Phase 4 will check whether a custom role with just the required `get/list` permissions is practical. |
+| | | `roles/iam.securityReviewer` | project | Read IAM policies and service-account key metadata. This is read-only and has **no** permission to change IAM. *Approximation:* broader than strictly needed. Replacing it with a custom role holding only the required `get/list` permissions is still open (threat model T6). |
 | | | `roles/bigquery.dataEditor` | dataset `security_monitor` only | Append to the history tables. Streaming inserts need no job permission. |
 | | | custom `secmonBucketMetadataReader` (`storage.buckets.get`, `storage.buckets.getIamPolicy`) | project | Context enrichment: bucket labels, public access prevention and IAM policy, for the STORAGE-001/002 effective-exposure checks. No access to objects. |
 | `secmon-api` | API Cloud Run service | `roles/datastore.user` | project | Read findings; write remediation approvals and finding status changes. |

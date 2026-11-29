@@ -140,6 +140,11 @@ REPLAY10 = json.loads((RES / P10 / "lab" / "replay.json").read_text("utf-8"))
 LAB10BY = {int(r["size"]): r for r in LAB10U}
 
 
+P13Q = "2026-11-29-phase13-detection-quality"
+DETLAB = rows(f"{P13Q}/lab_detection_by_rule.csv")
+DETLAB_S = json.loads((RES / P13Q / "lab_detection_summary.json").read_text("utf-8"))
+
+
 def _i(v):
     return f"{int(float(v)):,}"
 
@@ -938,10 +943,12 @@ def ch6():
                "letter, Firestore, BigQuery, Artifact Registry, Cloud Run, Eventarc, Scheduler). "
                "Container images are built by Cloud Build under a dedicated deployer identity. "
                "Safety switches are Terraform feature flags with safe defaults (remediation "
-               "disabled, dry run on). The backend has 268 passing unit tests (7 emulator-dependent "
+               "disabled, dry run on). The backend has 349 passing tests, including 51 security "
+               "tests derived from the threat model (Chapter 8); 7 emulator-dependent "
                "tests are skipped in the unit run and executed separately as integration tests "
-               "against the Pub/Sub and Firestore emulators); the frontend passes type checking, "
-               "unit tests and a production build."),
+               "against the Pub/Sub and Firestore emulators. The frontend passes type checking, "
+               "24 unit tests (including the cross-site request checks of the dashboard proxy) "
+               "and a production build."),
     ]
 
 
@@ -1119,6 +1126,29 @@ def ch8():
         B("table", "det", "Detection results on labelled synthetic scenarios",
           ["Rule", "TP", "FP", "FN", "Precision", "Recall", "F1"], det_rows,
           widths=[3.0, 1.6, 1.6, 1.6, 2.4, 2.4, 2.4]),
+        B("p", f"The same evaluation was repeated on the real laboratory events of Experiments "
+               f"1–5 by reading the rules each recorded event matched from BigQuery and comparing "
+               f"them with the rules the change should trigger by definition "
+               f"(`scripts/analyze_detection_quality.py`). Of {DETLAB_S['events']} events "
+               f"({DETLAB_S['change_events']} changes and {DETLAB_S['revert_events']} reverts), "
+               f"all {DETLAB_S['events_fully_correct']} were classified correctly: "
+               f"{DETLAB_S['tp']} true positives, {DETLAB_S['fp']} false positives and "
+               f"{DETLAB_S['fn']} false negatives, and every revert matched no rule ({{tbl:detlab}}, "
+               "{fig:detq}). The public buckets of Experiment 5 carried a high-sensitivity label "
+               "and therefore correctly matched STORAGE-002 as well as STORAGE-001. The ground "
+               "truth follows from the rule definitions, which the authors also wrote, and five "
+               "of the ten rules were exercised with real events; the result shows correct "
+               "behaviour on real telemetry, not accuracy on unseen kinds of change. Because both "
+               "scoring models score the same findings, their detection false positives are "
+               "identical by construction; they differ only in prioritisation (RQ2)."),
+        B("table", "detlab", "Detection results on real laboratory events (Experiments 1–5)",
+          ["Rule", "TP", "FP", "FN", "Precision", "Recall", "F1"],
+          [[r["rule_id"], r["tp"], r["fp"], r["fn"], r["precision"], r["recall"], r["f1"]]
+           for r in DETLAB],
+          widths=[3.0, 1.6, 1.6, 1.6, 2.4, 2.4, 2.4]),
+        B("figure", "detq", "True positives, false positives and false negatives per rule "
+                            "(synthetic: computed; laboratory: observed)",
+          FIG / "fig_detection_quality.png"),
         B("p", "Real findings created by the scheduled scan were: the project owner's account "
                "holding Owner while not on the internal list (IAM-001 and IAM-004, context-aware "
                "83.5 CRITICAL vs baseline 65 HIGH), the two default firewall rules (NET-001, 79.5 "
@@ -1302,7 +1332,10 @@ def ch8():
                f"{ALERT12['sent_latency_s']['mean']:.2f} s and max "
                f"{ALERT12['sent_latency_s']['max']:.2f} s (observed, n = "
                f"{ALERT12['sent_latency_s']['n']}, SMTP hand-off). Earlier, a single run in "
-               "Phase 8 also showed exactly one alert despite duplicate delivery by Eventarc."),
+               "Phase 8 also showed exactly one alert despite duplicate delivery by Eventarc "
+               "({fig:alertlat})."),
+        B("figure", "alertlat", "Alert latency from the audit-log event to the sent e-mail "
+                                "(observed)", FIG / "fig_alert_latency.png"),
         B("h2", "Controlled Remediation (RQ3, Experiment 7)"),
         B("p", f"All {S12['remediation']['runs']} execute runs ended VERIFIED; each removed only "
                "`allUsers` from the one role, re-read the policy to confirm, and the platform's own "
@@ -1354,6 +1387,44 @@ def ch8():
                "volume; an organisation-wide deployment with many projects and frequent changes "
                "was not measured. **For the laboratory workload, RQ4 is answered: the platform ran "
                "for under one US dollar in total before credits.**"),
+        B("h2", "Security of the Platform"),
+        B("p", "A monitor that can be fooled, silenced or misused is worse than none, so the "
+               "platform itself was threat-modelled along the chain threat actor → fake event → "
+               "ingestion → analyzer → risk engine → remediation. Eleven threats were analysed "
+               "with STRIDE: event spoofing, unauthorised dashboard access, credential "
+               "compromise, malicious event content, unauthorised remediation, excessive "
+               "application privileges, data leakage, alert manipulation, replay and duplicate "
+               "events, denial of service, and supply-chain compromise. Each threat is mapped to "
+               "controls and to tests (`docs/threat-model.md`). The central design property held "
+               "under test: a remediation request carries only a record identifier, so neither "
+               "an event nor a crafted message can choose the action or the resource, and a "
+               "spoofed 'bucket made public' event for a private bucket ends as NOT_NEEDED "
+               "because the dry run reads the live policy."),
+        B("table", "secrev", "Security review of the platform (Phase 11)",
+          ["Check", "Result"],
+          [["Dashboard proxy", "Found and fixed: forwarded any POST as JSON, which allowed "
+                               "cross-site request forgery of status changes and approvals; "
+                               "now only same-origin JSON requests"],
+           ["Slack alerts", "Found and fixed: event fields could inject links or channel-wide "
+                            "mentions; now escaped"],
+           ["API", "Per-user rate limits; Content Security Policy, HSTS and frame protection "
+                   "added"],
+           ["Dependencies", "pip-audit: none; npm audit: 5 advisories (3 critical) → 0 after "
+                            "upgrades"],
+           ["Secrets", "No credentials in the full git history; secrets only in Secret Manager"],
+           ["Identities", "Live IAM policy matches Terraform; broad roles remain only on "
+                          "non-platform accounts (reported)"],
+           ["Tests", "51 security tests (unauthorised access, privilege escalation, invalid and "
+                     "hostile payloads, replay, unauthorised remediation)"]],
+          widths=[3.4, 11.6]),
+        B("p", "The capacity weakness found in the throughput benchmark was also addressed: the "
+               "analyzer may now scale to ten instances, Pub/Sub retries back off up to 600 s, a "
+               "scheduled job replays valid dead-lettered events (at most three times each, "
+               "never malformed messages or remediation requests), and Cloud Monitoring raises an "
+               "e-mail alert on any dead-lettered message. An end-to-end test confirmed the "
+               "behaviour: a malformed message was dead-lettered after five attempts within two "
+               "minutes, the replay job kept it instead of replaying it, and the dead-letter "
+               "metric was recorded. The 10,000-event burst was not repeated after the change."),
         B("h2", "Summary of Findings"),
         B("table", "summary", "Status of the hypotheses",
           ["Hypothesis", "Evidence", "Status"],
@@ -1397,8 +1468,9 @@ def ch9():
             "**Capacity under bursts.** With at most three analyzer instances, a burst of "
             "10,000 events exhausted the delivery attempts of "
             f"{REPLAY10['events_missing_before_replay']} events, which then needed a manual "
-            "dead-letter replay. The benchmark bypassed audit-log delivery and ingestion, "
-            "used synthetic events, and tested one deployment size only.",
+            "dead-letter replay. The capacity was then raised and an automatic replay and "
+            "an alert were added, but the burst was not repeated afterwards. The benchmark "
+            "bypassed audit-log delivery and ingestion and used synthetic events.",
             "**Weight subjectivity.** The ctx-1.0 weights and scales are expert judgement. The "
             "sensitivity analysis shows robustness of the ranking, not correctness, and no "
             "ground-truth risk labels or independent expert rankings exist.",
@@ -1460,9 +1532,12 @@ def ch10():
             "Adopt and evaluate refinement R-a as ctx-1.1, and obtain independent expert rankings "
             "of the scenarios to compare both models against.",
             "Measure a human-response baseline for remediation and alert-driven manual repair.",
-            "Make bursts safe without an operator: more analyzer instances or a longer retry "
-            "backoff, an alert on dead-lettered messages and an automated, idempotent replay; "
-            "and reduce Firestore writes per event (about 4.3).",
+            "Repeat the burst benchmark with the hardened capacity settings, and reduce "
+            "Firestore writes per event (about 4.3).",
+            "Close the remaining security items: a second approver for execution, a "
+            "least-privilege custom role instead of the analyzer's security-reviewer role, "
+            "nonce-based Content Security Policy and dependency audits in continuous "
+            "integration.",
             "Extend coverage to organisation and folder scopes, more services and further "
             "remediation actions with automated rollback; resolve findings on key deletion.",
             "Add reliable behavioural context (first-time actor, unusual time) once a baseline of "
@@ -1498,6 +1573,15 @@ def back_matter():
            ["Latency export", "`scripts/export_latency.py`"],
            ["Risk-model comparison", "`scripts/compare_scoring.py --out experiments/results/…`"],
            ["Experiment 7", "`scripts/experiment_remediation.py --expect dry-run|execute`"],
+           ["Experiments 1–5", "`scripts/experiment_detection.py exp1 … exp5`; "
+                               "`scripts/analyze_phase12.py`"],
+           ["Detection quality on lab events", "`scripts/analyze_detection_quality.py`"],
+           ["Throughput", "`scripts/benchmark_lab.py`, `scripts/benchmark_local.py`, "
+                          "`scripts/analyze_phase10.py`"],
+           ["Cost", "`scripts/analyze_cost.py`"],
+           ["Security tests", "`pytest backend/tests/security`; threat model "
+                              "`docs/threat-model.md`"],
+           ["Demonstration", "`docs/demo.md`"],
            ["Figures and this report", "`report/make_figures.py`, `report/build_report.py`"],
            ["Raw results", "`experiments/results/<date>-<phase>/`"]],
           widths=[4.0, 11.0]),

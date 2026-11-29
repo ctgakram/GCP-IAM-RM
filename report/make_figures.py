@@ -429,7 +429,62 @@ def p10_responses() -> None:
     save(fig, "fig_p10_responses.png")
 
 
+P13Q = "2026-11-29-phase13-detection-quality"
+P4 = "2026-10-08-phase4-rules"
+
+
+def alert_latency() -> None:
+    """Event -> alert sent (e-mail), Phase 12 alert_history (observed)."""
+    if not (RESULTS / P12 / "alerts.csv").exists():
+        return
+    rows = read_csv(f"{P12}/alerts.csv")
+    sent = sorted(float(r["alert_latency_s"]) for r in rows if r["status"] == "SENT")
+    suppressed = sum(r["status"] == "SUPPRESSED" for r in rows)
+    fig, ax = plt.subplots(figsize=(6.0, 2.8))
+    ax.step(sent, [(i + 1) / len(sent) for i in range(len(sent))], where="post", color=BLUE)
+    ax.scatter(sent, [(i + 1) / len(sent) for i in range(len(sent))], s=12, color=BLUE, zorder=3)
+    med = statistics.median(sent)
+    ax.axvline(med, color=ORANGE, ls="--", lw=1)
+    ax.text(med, 0.05, f" median {med:.2f} s", color=ORANGE, fontsize=8)
+    ax.set_xlabel("event time → alert sent (s, server-side timestamps)")
+    ax.set_ylabel("cumulative share")
+    ax.set_ylim(0, 1.05)
+    ax.set_title(f"Alert latency, e-mail (n = {len(sent)} sent; {suppressed} suppressed by cooldown)",
+                 fontsize=9)
+    save(fig, "fig_alert_latency.png")
+
+
+def detection_quality() -> None:
+    """TP / FP / FN per rule: synthetic scenarios (Phase 4) and real lab events (Phase 12)."""
+    syn_f, lab_f = RESULTS / P4 / "synthetic" / "detection_by_rule.csv", RESULTS / P13Q / "lab_detection_by_rule.csv"
+    if not (syn_f.exists() and lab_f.exists()):
+        return
+    sets = [("synthetic scenarios (Phase 4)", read_csv(f"{P4}/synthetic/detection_by_rule.csv")),
+            ("real lab events (Phase 12)", read_csv(f"{P13Q}/lab_detection_by_rule.csv"))]
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.0), sharey=False)
+    for ax, (title, rows) in zip(axes, sets):
+        rules = [r["rule_id"] for r in rows]
+        x = range(len(rules))
+        w = 0.27
+        for k, (key, color, label) in enumerate(
+                [("tp", BLUE, "TP"), ("fp", ORANGE, "FP"), ("fn", GREY, "FN")]):
+            vals = [int(r[key]) for r in rows]
+            ax.bar([i + (k - 1) * w for i in x], vals, w, color=color, label=label)
+        f1 = sorted({float(r["f1"]) for r in rows})
+        f1_text = f"F1 = {f1[0]:.2f} for every rule" if len(f1) == 1 else \
+            f"F1 {f1[0]:.2f}–{f1[-1]:.2f}"
+        fps = sum(int(r["fp"]) for r in rows)
+        fns = sum(int(r["fn"]) for r in rows)
+        ax.set_xticks(list(x), rules, rotation=45, ha="right", fontsize=7)
+        ax.set_title(f"{title}\n{f1_text}; FP = {fps}, FN = {fns}", fontsize=9)
+        ax.set_ylabel("count")
+    axes[0].legend(fontsize=7, frameon=False)
+    save(fig, "fig_detection_quality.png")
+
+
 def main() -> None:
+    alert_latency()
+    detection_quality()
     p10_throughput()
     p10_responses()
     p12_detection()

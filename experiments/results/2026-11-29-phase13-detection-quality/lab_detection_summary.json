@@ -1,0 +1,12 @@
+{
+  "status": "OBSERVED (lab events, Phase 12); ground truth by experiment design",
+  "events": 143,
+  "change_events": 74,
+  "revert_events": 69,
+  "events_fully_correct": 143,
+  "tp": 84,
+  "fp": 0,
+  "fn": 0,
+  "true_negative_events": 69,
+  "not_covered": "SA-002 key deletion (no revert event recorded); IAM-003/004/005, SA-001 and NET-001 not exercised with real events in Phase 12"
+}

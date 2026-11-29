@@ -1,8 +1,8 @@
 # Architecture
 
-> Status: Phase 0 design. Components marked *(planned)* are not implemented yet.
-> GCP event types, IAM roles and API behaviour are verified against current official
-> Google Cloud documentation in the phase that implements them.
+> Status: implemented and deployed in the lab project (Phases 0–11). GCP event types, IAM
+> roles and API behaviour were verified against the official Google Cloud documentation in
+> the phase that implemented them ([decisions.md](decisions.md)).
 
 ## 1. Purpose and scope
 
@@ -54,6 +54,9 @@ flowchart TD
 
     CHG --> AL --> EA --> ING --> PS --> AN
     PS -. failed after retries .-> DLQ
+    DLQ -. "scheduled replay (valid events, ≤ 3×)" .-> PS
+    DLQ -. dead_letter_message_count .-> MON["Cloud Monitoring<br/>alert → e-mail"]
+    SCH["Cloud Scheduler<br/>hourly scan · replay · digest"] --> AN
     AN --> DED --> ENR --> RUL --> RSK --> FM
     ENR <-- current state --> CAI
     FM --> FS
@@ -94,11 +97,13 @@ sequenceDiagram
     AN->>CAI: fetch current policy / labels
     AN->>AN: rules -> RuleMatch -> risk score + explanation
     AN->>DB: upsert finding, append history
-    AN->>AL: alert if severity >= threshold (grouped)
-    AN->>REM: request if policy + allowlist permit
-    REM->>REM: DRY RUN by default / execute when enabled + approved
-    REM->>GCP: predefined action, then re-read state
-    REM->>DB: remediation record (before/after, actor, result)
+    AN->>AL: alert if severity >= threshold (cooldown, digest for MEDIUM)
+    AN->>REM: proposal = record ID only (policy + allowlist permit)
+    REM->>GCP: dry run: read live state, record original / intended
+    Note over REM: AWAITING_APPROVAL; an admin approves in the dashboard (API)
+    REM->>REM: re-check policy + approver; BLOCKED if execution is switched off
+    REM->>GCP: predefined action, then re-read state (verification)
+    REM->>DB: remediation record (before/after, actor, result), finding REMEDIATED
 ```
 
 Timestamps are recorded at each step: event time, receive time, finding time, alert
@@ -156,25 +161,27 @@ flowchart LR
     API -->|"approve (admin role)"| REM
 ```
 
-| Boundary crossing | Threat | Planned control |
+| Boundary crossing | Threat | Control (implemented) |
 |---|---|---|
-| Eventarc → Ingestion | Spoofed / forged events | Cloud Run requires IAM authentication; only the Eventarc trigger identity may invoke; strict schema validation |
-| Pub/Sub → Analyzer | Replay / duplicates | Authenticated push; event-ID dedup; idempotent finding upsert |
-| Analyzer → Remediation | Event-driven arbitrary IAM change | Fixed action catalogue, allowlist, score + environment policy, dry-run default |
-| User → API | Unauthorized access / approval | GCP-supported auth (choice made in Phase 7/11), admin vs read-only roles |
+| Eventarc → Ingestion | Spoofed / forged events | Cloud Run IAM; only `secmon-eventarc` may invoke; internal ingress; strict schema validation |
+| Ingestion → Pub/Sub → Analyzer | Fake events, replay / duplicates | Topic publishers: `secmon-ingestion` (+ `secmon-analyzer` for dead-letter replay); OIDC push as `secmon-push`; event-ID dedup with Firestore claim/lease; idempotent finding upsert |
+| Analyzer → Remediation | Event-driven arbitrary IAM change | Message carries only a record ID; fixed action catalogue, allowlist + live label, score threshold, admin approval, execution off by default, IAM condition on the only write role |
+| User → Dashboard → API | Unauthorized access / approval, CSRF | IAP (Google sign-in); API verifies the IAP JWT and applies admin / viewer roles; same-origin JSON-only proxy for state changes; per-user rate limits; CSP |
+| Platform → alert channels | Alert manipulation | Untrusted fields escaped (Slack); plain-text e-mail with rule-title subjects; cooldown and rate limit |
 | Any → logs | Secret / PII leakage | Structured logs with secret redaction; summarized payloads |
 
-The full analysis is in `threat-model.md` (Phase 11).
+The full analysis (threats T1–T11, tests, residual risks) is in [threat-model.md](threat-model.md).
 
 ## 7. Service identities (least privilege)
 
-| Identity | Purpose | Permission scope (finalized in Phase 1, documented in `iam.md`) |
+| Identity | Purpose | Permission scope (every role justified in [iam.md](iam.md)) |
 |---|---|---|
-| `secmon-ingestion` | Receive events, publish | Pub/Sub publisher on one topic |
-| `secmon-analyzer` | Analyze and persist | Pub/Sub subscriber, Firestore user, BigQuery data editor on one dataset, read-only asset/IAM viewing |
-| `secmon-remediation` | Execute predefined fixes | Narrow write permissions **only** for the allowlisted actions |
-| `secmon-deployer` | CI/CD deployment | Cloud Run / Artifact Registry deploy rights |
-| Eventarc trigger SA | Invoke ingestion | `run.invoker` on ingestion only |
+| `secmon-ingestion` | Receive events, publish | Pub/Sub publisher on `security-events` only |
+| `secmon-analyzer` | Analyze and persist | Firestore user; BigQuery data editor on one dataset; read-only asset / IAM / bucket-metadata viewing; publisher on `remediation-requests`; dead-letter replay (publisher on `security-events`, subscriber on the inspection subscription) |
+| `secmon-api` | Dashboard API | Firestore user; BigQuery data viewer + job user; publisher on `remediation-requests` |
+| `secmon-remediation` | Execute predefined fixes | Custom role with `setIamPolicy` **only** on buckets `secmon-remtest-*` (IAM condition) |
+| `secmon-deployer` | Cloud Build identity | push to the `secmon` repository, read build sources, write build logs |
+| `secmon-eventarc`, `secmon-push`, `secmon-scheduler`, `secmon-dashboard` | Invoke one service each | `run.invoker` on ingestion / analyzer + remediation / analyzer / API |
 
 The project **Owner** role is never used by the application.
 
@@ -191,4 +198,6 @@ real IAM settings.
 Everything is serverless and scales to zero: Cloud Run, Pub/Sub, Firestore, and BigQuery
 with partition expiration. There are no VMs, Kubernetes, Kafka, NAT gateways or load
 balancers. Data Access audit logs are not enabled by default because of their volume and
-cost. Details go in `cost-model.md` (Phase 10/12).
+cost. Observed lab cost: USD 0.92 before credits over 53 days
+(`experiments/results/billing/cost_summary.json`, report section on RQ4). The analyzer's
+instance cap (10) bounds the cost of an event burst.

@@ -88,26 +88,52 @@ git-ignored. If both team members need to run Terraform, move it to a GCS backen
 ## Destroying the lab
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\destroy_lab.ps1 -ProjectId <project-id>
+# 1. see what would be removed (read-only)
+powershell -ExecutionPolicy Bypass -File scripts\destroy_lab.ps1 -ProjectId <project-id> -TestResourcesOnly
+# 2. remove experiment test resources and all Terraform-managed infrastructure
+powershell -ExecutionPolicy Bypass -File scripts\destroy_lab.ps1 -ProjectId <project-id> -IncludeTestResources
 ```
 
 ```bash
-scripts/destroy_lab.sh <project-id>
+scripts/destroy_lab.sh <project-id> --test-resources-only
+scripts/destroy_lab.sh <project-id> --include-test-resources
 ```
 
 - **Safety check:** the script refuses to run unless `terraform.tfvars` targets the same
-  project you name.
-- **Before deleting:** it lists every resource in the Terraform state, and Terraform asks
-  you to type `yes`.
-- **What is removed:** only resources in this Terraform state. That covers the service
-  accounts and their role bindings, the Pub/Sub topics and subscriptions, the Firestore
-  database **and its data**, the BigQuery dataset **and its tables**, and the Artifact
-  Registry repository **and its images**.
-- **What is left on purpose:** enabled APIs. They cost nothing, and disabling them can
-  break other things in the project. Disable them manually if you want with
-  `gcloud services disable`.
-- **Not covered:** anything created outside Terraform, such as test bindings made by hand
-  during experiments. Later phases add a cleanup step for test resources.
+  project you name. Every deletion asks you to type `yes`.
+- **Step 1, experiment test resources (outside Terraform).** These are found only by exact
+  name patterns, so unrelated project resources cannot match:
+  - buckets `secmon-remtest-*`, `secmon-exp3-*`, `secmon-exp5-*` and `*-secmon-public-test`;
+  - the test service account `secmon-exp-sa`;
+  - every project IAM binding of that service account.
+
+  The experiment scripts already delete these at the end of each run. This step catches
+  leftovers, for example after an interrupted run. Without `-IncludeTestResources` the
+  resources are only listed.
+- **Step 2, `terraform destroy`.** Removes everything in the lab state:
+
+| Brief section 60 item | Removed by |
+|---|---|
+| Cloud Run services | Terraform (`deletion_protection = false`) |
+| Eventarc triggers | Terraform |
+| Pub/Sub topics / subscriptions | Terraform (events, dead letter, remediation requests, tap, inspection) |
+| Firestore data | Terraform deletes the database (`deletion_policy = "DELETE"`), including all collections |
+| BigQuery datasets | Terraform (`delete_contents_on_destroy = true`) |
+| Test storage | step 1 (test buckets); the build staging bucket via Terraform (`force_destroy`) |
+| Test IAM bindings | step 1 (`secmon-exp-sa`); platform bindings via Terraform |
+| Test / platform service accounts | step 1 / Terraform (all `secmon-*` identities) |
+| Artifact Registry artifacts | Terraform deletes the `secmon` repository with its images |
+| Also | Cloud Scheduler jobs, alert secrets, Cloud Monitoring alert policy and channel, custom roles |
+
+- **Left on purpose:** enabled APIs. They cost nothing, and disabling them can break other
+  things in the project. Disable them by hand with `gcloud services disable` if you want.
+- **Not touched:** anything the project had before or outside this work. That includes the
+  provider defaults reported as findings (default firewall rules, the compute service
+  account's Editor role) and the owner's own access.
+- **Recreating later:** GCP keeps a deleted custom role's ID reserved for some time. If a
+  re-apply fails on `secmonBucketMetadataReader` or `secmonBucketIamRemediator`, undelete the
+  role (`gcloud iam roles undelete <role-id> --project <project-id>`) or import it into the
+  state.
 
 ## Phase 2: ingestion service and event triggers
 

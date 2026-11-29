@@ -126,4 +126,25 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Exp. 6 stays computed (Owner to a real external user needs an invitation); SA-001 old-key case stays synthetic
 
 ## Phase 13: Documentation & thesis material
-- [ ] All docs complete; figures regenerated from results
+- [x] Brief section 45 docs: README (rewritten), architecture (updated diagrams, implemented controls), risk model, security rules, threat model, **research-methodology.md**, **limitations.md** (new)
+- [x] Demonstration runbook `docs/demo.md` (brief section 55; the same flow verified 10× in Exp. 7)
+- [x] Section 58 figures regenerated from results (`report/make_figures.py`), new: alert latency, detection quality (synthetic + real lab events)
+- [x] Detection quality on real lab events: 143 / 143 events correct, TP 84, FP 0, FN 0 (`scripts/analyze_detection_quality.py`)
+- [x] Section 60 cleanup: `destroy_lab.{ps1,sh}` list / remove experiment test resources by exact name patterns, then `terraform destroy`; documented item by item
+- [x] Report: security chapter section, lab detection table, alert-latency figure, capacity text updated (72 pages)
+- [ ] Report placeholders that only the authors can fill: names, roll numbers, sessions, supervisor, dates, dedication, acknowledgements, further literature
+- [ ] Not observed: cost per service (Billing export grouped by project only) — needs an export grouped by service
+
+## Final acceptance criteria (brief section 59)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| High-priority IAM / storage / SA rules work on real lab events | met | IAM-001/002, SA-002, STORAGE-001/002 (Exp. 1–5, 143 events correct); IAM-004, NET-001 via the inventory scan (Phase 4/6) |
+| GCP → Eventarc → Cloud Run → Pub/Sub → analyzer without manual steps | met | Phase 2/3 smoke tests; Phase 12: 141 published / 141 processed, 0 failures |
+| Every finding: 0–100 score, severity, components, explanation | met | risk engine `ctx-1.0`; finding details page; `docs/risk-model.md` |
+| Dashboard: findings, trends, identities, resources, event timeline | met | pages `/findings`, `/dashboard` (trend + recent events), `/identities`, `/resources`, `/events` |
+| Critical / high findings generate configured alerts | met | real e-mail alerts, 9 sent / 65 suppressed by cooldown (Phase 12) |
+| One controlled remediation works in the lab | met | Exp. 7: 10 / 10 VERIFIED, median 11.5 s event → verified |
+| Unit, integration, security, experiment tests documented | met | `tests/README.md`, README "Tests" (349 backend incl. 51 security, 7 emulator, 24 frontend) |
+| Measurable latency, accuracy, false positives, risk comparison, remediation time, cost | met | `experiments/results/`, `docs/research-methodology.md` §5 |
+| A fresh developer can install, configure, test, deploy, generate events, view findings, run experiments, destroy | met | README sections 1–6; fresh clone installed and tested (Phase 13) |
