@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     pubsub_topic: str = "security-events"
     pubsub_subscription: str = "security-events-analyzer"
     pubsub_dead_letter_topic: str = "security-events-dead-letter"
+    # Scheduled replay of dead-lettered events (analyzer/replay.py, D83); off unless enabled.
+    dead_letter_replay_enabled: bool = False
+    pubsub_dead_letter_subscription: str = "security-events-dead-letter-inspect"
+    dead_letter_max_replays: int = Field(default=3, ge=1, le=10)
     firestore_database: str = "(default)"
     bigquery_dataset: str = "security_monitor"
 
@@ -85,6 +89,9 @@ class Settings(BaseSettings):
     auth_mode: Literal["iap", "local"] = "iap"
     iap_audience: str = ""  # /projects/<number>/locations/<region>/services/<dashboard>
     local_user_email: str = "akramul.net@gmail.com"
+    # Per-user request limits of the API (api/ratelimit.py), per instance and minute; 0 = off.
+    api_rate_limit_per_minute: int = Field(default=240, ge=0)
+    api_write_rate_limit_per_minute: int = Field(default=30, ge=0)
     # API data source: "auto" = Firestore/BigQuery in lab mode, built-in demo data in local
     # mode; "demo" forces demo data; "gcp" forces Firestore/BigQuery (e.g. laptop -> lab).
     api_data_source: Literal["auto", "demo", "gcp"] = "auto"

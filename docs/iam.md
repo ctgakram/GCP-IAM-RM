@@ -27,6 +27,8 @@ Account IDs are `<name_prefix>-<component>`, with `secmon` as the default prefix
 | `secmon-remediation` | Remediation Cloud Run service | `roles/datastore.user` | project | Read findings, write remediation records and finding status (REMEDIATION_PENDING / REMEDIATED). |
 | `secmon-remediation` | | custom `secmonBucketIamRemediator` (`storage.buckets.get`, `getIamPolicy`, `setIamPolicy`) | project, **IAM condition** `resource.name.startsWith("projects/_/buckets/secmon-remtest-")` | The platform's only write permission: remove a public member from a remediation test bucket. No object access. |
 | `secmon-remediation` | | `roles/bigquery.dataEditor` | dataset `security_monitor` | Append `remediation_history`. |
+| `secmon-analyzer` | | `roles/pubsub.publisher` | topic `security-events` only | Phase 11 (D83): the scheduled dead-letter replay republishes valid dead-lettered events. The analyzer can already write findings directly, so this adds no capability over the data it controls. |
+| `secmon-analyzer` | | `roles/pubsub.subscriber` | subscription `security-events-dead-letter-inspect` only | Pull and acknowledge dead-lettered events for the replay. |
 | `secmon-analyzer`, `secmon-api` | | `roles/pubsub.publisher` | topic `remediation-requests` | Send a remediation ID (proposal / approval). The message carries no action. |
 | `secmon-push` | | `roles/run.invoker` | service `secmon-remediation` | Push subscription `remediation-requests-remediation` (OIDC). |
 | `secmon-deployer` | Identity of Cloud Build builds | `roles/artifactregistry.writer` | repository `secmon` only | Push built images. |
@@ -72,3 +74,4 @@ until it had (see `deployment.md`).
 | 6 | **Done.** `secmon-scheduler` with `roles/run.invoker` on the analyzer. Note: Cloud Run IAM is per service, not per path, so `secmon-push` could also call `/scan` and `secmon-scheduler` could call `/`. Both are internal identities and both endpoints are idempotent, so this is accepted. Path-level checks could be added in Phase 11. |
 | 8 | `roles/secretmanager.secretAccessor` on the Slack/email secrets only |
 | 9 | Done: conditional `secmonBucketIamRemediator` for `secmon-remediation` only (see table above) |
+| 11 | `secmon-analyzer`: publisher on `security-events`, subscriber on `security-events-dead-letter-inspect` (dead-letter replay, D83); `secmon-scheduler` also calls `POST /dead-letters/replay`. Reviewed: live project policy matches Terraform; broad non-platform roles listed in `docs/threat-model.md` section 4 |

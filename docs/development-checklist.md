@@ -106,7 +106,13 @@ Tick an item only after it has been verified (tests run / resource observed).
 - [ ] Capacity hardening (more instances / backoff / DLQ alert + automated replay): team decision (D83)
 
 ## Phase 11: Security hardening
-- [ ] Threat model, security tests, rate limiting, CORS/headers review
+- [x] Threat model of the platform (`docs/threat-model.md`, T1–T11 with controls, tests, residual risks)
+- [x] Security tests (`backend/tests/security/`, 51) + CSRF guard tests (`frontend/lib/proxy-guard.test.ts`)
+- [x] Fixed: CSRF / dot segments in the dashboard proxy (D85); Slack alert injection (D86)
+- [x] API per-user rate limits (D87); API and dashboard security headers, CORS without credentials (D88)
+- [x] Reviews: live IAM vs Terraform, secret scan of git history, `pip-audit` (0), `npm audit` (5 → 0)
+- [x] Capacity hardening D83 in code + Terraform: max 10 instances, backoff ≤ 600 s, scheduled dead-letter replay, dead-letter alert
+- [x] Deployed (6 added, 4 changed) and verified end to end: malformed test message dead-lettered, kept by the replay job, Monitoring metric recorded (`experiments/results/2026-11-29-phase11-security/`)
 
 ## Phase 12: Research experiments
 - [x] Runner + analysis with server-side timestamps (`experiment_detection.py`, `analyze_phase12.py`)

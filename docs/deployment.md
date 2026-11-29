@@ -550,6 +550,51 @@ The script creates a labelled `secmon-remtest-*` bucket and makes it public. It 
 dry run, approves through the API and waits for the outcome. Then it cleans up and writes a
 JSON result to `experiments/results/<date>-phase9-remediation/`.
 
+## Phase 11: security hardening
+
+### What changes
+
+| Component | Change |
+|---|---|
+| Analyzer | max instances 3 → 10; `POST /dead-letters/replay` (enabled by `DEAD_LETTER_REPLAY_ENABLED`) |
+| Pub/Sub | `security-events-analyzer` retry backoff 10–600 s (was 300 s) |
+| Cloud Scheduler | `secmon-dead-letter-replay`, every 30 min (`dead_letter_replay_schedule`; empty disables) |
+| Cloud Monitoring | e-mail channel per address in `alerting.email_to`; alert policy "SecMon: messages dead-lettered" (both push subscriptions) |
+| API / dashboard images | rate limits, security headers, CSRF guard |
+
+### Deploy
+
+```powershell
+.\scripts\deploy.ps1 -ProjectId mcs-capstone-511004 -Services analyzer,api,dashboard
+# review the plan, then
+.\scripts\deploy.ps1 -ProjectId mcs-capstone-511004 -Services analyzer,api,dashboard -Apply
+```
+
+### Dead-lettered messages
+
+1. The alert e-mail arrives within about 5 minutes of the first dead-lettered message.
+2. Every 30 minutes the analyzer replays valid dead-lettered events (attribute
+   `replay_count`, at most 3). Look for `dead-letter replay` in the analyzer logs.
+3. What is left (invalid messages, replay limit reached) stays in
+   `security-events-dead-letter-inspect` for 7 days. List it, fix the cause, then replay by
+   hand (`--max-replays` higher to retry a message that reached the limit):
+
+```powershell
+backend\.venv\Scripts\python.exe scripts\replay_dead_letters.py --prefix ""
+backend\.venv\Scripts\python.exe scripts\replay_dead_letters.py --prefix "" --max-replays 10 --yes
+```
+
+Remediation requests (`remediation-requests-dead-letter-inspect`) are never replayed
+automatically.
+
+### Verify
+
+```powershell
+gcloud scheduler jobs run secmon-dead-letter-replay --location us-central1
+gcloud logging read "resource.labels.service_name=secmon-analyzer AND jsonPayload.message:dead-letter" --limit 5
+gcloud alpha monitoring policies list --filter "displayName:dead-lettered"
+```
+
 ## Later phases
 
 - Phase 10: testing and benchmark framework.

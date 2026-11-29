@@ -22,6 +22,7 @@ from typing import Annotated, Literal
 import yaml
 from fastapi import Depends, Header, HTTPException
 
+from api.ratelimit import RateLimiter
 from common.config import get_settings
 
 IAP_ISSUER = "https://cloud.google.com/iap"
@@ -71,9 +72,17 @@ def verify_iap_jwt(token: str, audience: str) -> str:
     return claims["email"]
 
 
-def current_user(
-    x_goog_iap_jwt_assertion: Annotated[str | None, Header()] = None,
-) -> User:
+@lru_cache
+def read_limiter(limit: int) -> RateLimiter:
+    return RateLimiter(limit)
+
+
+@lru_cache
+def write_limiter(limit: int) -> RateLimiter:
+    return RateLimiter(limit)
+
+
+def authenticate(x_goog_iap_jwt_assertion: str | None) -> User:
     settings = get_settings()
     roles = load_access(settings.config_dir)
     if settings.auth_mode == "local":
@@ -86,7 +95,18 @@ def current_user(
     return role_for(email, roles)
 
 
+def current_user(
+    x_goog_iap_jwt_assertion: Annotated[str | None, Header()] = None,
+) -> User:
+    """Authenticated user with a role; counts the request against the user's read limit."""
+    user = authenticate(x_goog_iap_jwt_assertion)
+    read_limiter(get_settings().api_rate_limit_per_minute).check(user.email)
+    return user
+
+
 def require_admin(user: Annotated[User, Depends(current_user)]) -> User:
+    """Admin role required; state changes also count against the (smaller) write limit."""
     if not user.is_admin:
         raise HTTPException(status_code=403, detail="admin role required")
+    write_limiter(get_settings().api_write_rate_limit_per_minute).check(user.email)
     return user

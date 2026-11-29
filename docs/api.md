@@ -61,10 +61,19 @@ All list endpoints accept `include_synthetic=false` to show real data only.
 
 ## Security headers
 
-Every response sets `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` and
-`Referrer-Policy: no-referrer`. CORS is restricted to `CORS_ALLOWED_ORIGINS`. In normal use the
-browser never calls the API directly: the dashboard's same-origin proxy (`/api/...` in Next.js)
-forwards only an allowlisted set of paths.
+Every response sets `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`,
+`Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Strict-Transport-Security` and a
+Content Security Policy (`default-src 'none'`; the Swagger page `/api/docs` gets a policy that
+allows its CDN script). CORS is restricted to `CORS_ALLOWED_ORIGINS`, without credentials. In
+normal use the browser never calls the API directly: the dashboard's same-origin proxy
+(`/api/...` in Next.js) forwards only an allowlisted set of paths, and a POST only when it is
+a same-origin JSON request (CSRF protection, `frontend/lib/proxy-guard.ts`).
+
+## Rate limits
+
+Per authenticated user and API instance: `API_RATE_LIMIT_PER_MINUTE` requests (default 240)
+and, for state changes, `API_WRITE_RATE_LIMIT_PER_MINUTE` (default 30). Over the limit the API
+returns `429` with `Retry-After`. `0` switches a limit off.
 
 ## Examples (local mode)
 

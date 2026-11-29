@@ -115,6 +115,16 @@ class LogProvider:
         )
 
 
+def slack_escape(text: object) -> str:
+    """Escape Slack mrkdwn control characters (Slack "Formatting text" documentation).
+
+    Principal and resource names come from the monitored events and are untrusted: unescaped,
+    ``<https://evil.example|Open in dashboard>`` would render as a link and ``<!channel>``
+    would notify the whole channel (alert manipulation, docs/threat-model.md).
+    """
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 class SlackProvider:
     channel = "slack"
 
@@ -127,7 +137,8 @@ class SlackProvider:
     def payload(self, message: AlertMessage) -> dict:
         blocks = [{"type": "header", "text": {"type": "plain_text", "text": message.subject[:150]}}]
         for i in message.items[:10]:  # Slack limits message size; the rest is in the dashboard
-            why = "\n".join(f"• {c}" for c in i.contributors)
+            e = slack_escape
+            why = "\n".join(f"• {e(c)}" for c in i.contributors)
             blocks.append(
                 {
                     "type": "section",
@@ -135,10 +146,11 @@ class SlackProvider:
                         "type": "mrkdwn",
                         "text": (
                             f"*{i.severity} {i.risk_score:.1f}/100* "
-                            f"(baseline {i.baseline_score or 0:.0f}) · "
-                            f"`{i.rule_id}` {i.title}{' · _synthetic_' if i.synthetic else ''}\n"
-                            f"*Identity:* {i.principal or '-'}\n*Resource:* {i.resource}\n{why}\n"
-                            f"*Action:* {i.recommended_action}\n<{i.url}|Open in dashboard>"
+                            f"(baseline {i.baseline_score or 0:.0f}) · `{e(i.rule_id)}` "
+                            f"{e(i.title)}{' · _synthetic_' if i.synthetic else ''}\n"
+                            f"*Identity:* {e(i.principal or '-')}\n*Resource:* {e(i.resource)}\n"
+                            f"{why}\n*Action:* {e(i.recommended_action)}\n"
+                            f"<{e(i.url)}|Open in dashboard>"
                         )[:2900],
                     },
                 }

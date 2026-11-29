@@ -4,14 +4,15 @@
 
 import { NextRequest } from "next/server";
 
+import { checkProxyRequest } from "@/lib/proxy-guard";
 import { apiFetch } from "@/lib/server-api";
-
-const ALLOWED = /^(findings(\/[A-Za-z0-9._-]+(\/status)?)?|me|remediations\/rem-[0-9a-f]{24}\/(approve|reject))$/;
 
 async function forward(req: NextRequest, path: string[]) {
   const joined = path.join("/");
-  if (!ALLOWED.test(joined)) {
-    return Response.json({ detail: "not found" }, { status: 404 });
+  // allowlisted path; POST only as a same-origin JSON request (CSRF, see lib/proxy-guard)
+  const check = checkProxyRequest({ method: req.method, path: joined, headers: req.headers });
+  if (!check.ok) {
+    return Response.json({ detail: check.detail }, { status: check.status });
   }
   const init: RequestInit = { method: req.method };
   if (req.method === "POST") {

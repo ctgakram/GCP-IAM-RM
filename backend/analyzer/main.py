@@ -31,6 +31,7 @@ from analyzer.dedup import (
 )
 from analyzer.processor import EventProcessor
 from analyzer.push import InvalidPushMessage, decode_event, parse_envelope
+from analyzer.replay import DeadLetterQueue, PubSubDeadLetterQueue, replay_dead_letters
 from analyzer.sinks import (
     BigQueryEventSink,
     BigQueryHistoryWriter,
@@ -333,3 +334,30 @@ def _ms(start: datetime | None, end: datetime | None) -> float | None:
     if start is None or end is None:
         return None
     return round((end - start).total_seconds() * 1000, 1)
+
+
+@lru_cache
+def get_dead_letter_queue() -> DeadLetterQueue:
+    s = get_settings()
+    return PubSubDeadLetterQueue(
+        s.gcp_project_id, s.pubsub_dead_letter_subscription, s.pubsub_topic
+    )
+
+
+@app.post("/dead-letters/replay", tags=["events"])
+async def replay_dead_letter_events(
+    queue: Annotated[DeadLetterQueue, Depends(get_dead_letter_queue)],
+) -> dict:
+    """Replay valid dead-lettered events, each at most DEAD_LETTER_MAX_REPLAYS times (D83).
+
+    Called by Cloud Scheduler; only identities with run.invoker on the analyzer can call it.
+    Disabled (404) unless DEAD_LETTER_REPLAY_ENABLED=true.
+    """
+    s = get_settings()
+    if not s.dead_letter_replay_enabled:
+        raise HTTPException(status_code=404, detail="dead-letter replay is disabled")
+    counts = await run_in_threadpool(
+        replay_dead_letters, queue, max_replays=s.dead_letter_max_replays
+    )
+    logger.info("dead-letter replay", extra={"counts": counts})
+    return {"counts": counts}

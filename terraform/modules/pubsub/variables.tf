@@ -81,3 +81,9 @@ variable "push_subscription_suffix" {
   type        = string
   default     = "analyzer"
 }
+
+variable "dead_letter_subscriber_members" {
+  description = "Members allowed to pull/ack the dead-letter inspection subscription (scheduled replay), keyed by a stable name."
+  type        = map(string)
+  default     = {}
+}

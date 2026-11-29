@@ -72,6 +72,24 @@ variable "pubsub_max_delivery_attempts" {
   default     = 5
 }
 
+variable "pubsub_retry_maximum_backoff" {
+  description = "Longest retry backoff of the analyzer push subscription (Pub/Sub allows up to 600s)."
+  type        = string
+  default     = "600s" # Phase 11 (D83): was 300s
+}
+
+variable "analyzer_max_instances" {
+  description = "Analyzer Cloud Run max instances (scales to zero; the cap bounds burst throughput and cost)."
+  type        = number
+  default     = 10 # Phase 11 (D83): 3 dead-lettered 0.29% of a 10,000-event burst
+}
+
+variable "dead_letter_replay_schedule" {
+  description = "Cron schedule of the dead-letter replay job; empty disables it."
+  type        = string
+  default     = "*/30 * * * *"
+}
+
 variable "alerting" {
   description = "Alert channels (secrets go to Secret Manager, not here) and digest schedule."
   type = object({

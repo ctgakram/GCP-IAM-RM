@@ -33,6 +33,7 @@ locals {
     "cloudscheduler.googleapis.com", # Phase 6: scheduled current-state scan
     "iap.googleapis.com",            # Phase 7b: Identity-Aware Proxy for the dashboard
     "secretmanager.googleapis.com",  # Phase 8: alert channel secrets
+    "monitoring.googleapis.com",     # Phase 11: dead-letter alert policy
   ]
 
   # Compute Engine is enabled separately (feature_flags.compute_api_enabled), so that the
@@ -81,6 +82,10 @@ module "pubsub" {
   labels                  = local.common_labels
   publisher_members = {
     ingestion = module.iam.members["ingestion"]
+    analyzer  = module.iam.members["analyzer"] # Phase 11: scheduled dead-letter replay (D83)
+  }
+  dead_letter_subscriber_members = {
+    analyzer = module.iam.members["analyzer"]
   }
 
   # Phase 3: push to the analyzer once it is deployed.
@@ -89,6 +94,7 @@ module "pubsub" {
   push_audience              = local.analyzer_image != null ? module.analyzer_service[0].uri : null
   push_service_account_email = module.iam.emails["push"]
   max_delivery_attempts      = var.pubsub_max_delivery_attempts
+  retry_maximum_backoff      = var.pubsub_retry_maximum_backoff
 
   depends_on = [module.apis]
 }
@@ -220,15 +226,20 @@ module "analyzer_service" {
   source = "../../modules/cloud-run"
   count  = local.analyzer_image == null ? 0 : 1
 
-  project_id              = var.project_id
-  region                  = var.region
-  name                    = var.service_names.analyzer
-  image                   = local.analyzer_image
-  service_account_email   = module.iam.emails["analyzer"]
-  env                     = merge(local.service_env, { INVENTORY_EPOCH = var.inventory_epoch }, local.alert_env)
+  project_id            = var.project_id
+  region                = var.region
+  name                  = var.service_names.analyzer
+  image                 = local.analyzer_image
+  service_account_email = module.iam.emails["analyzer"]
+  env = merge(local.service_env, local.alert_env, {
+    INVENTORY_EPOCH                 = var.inventory_epoch
+    DEAD_LETTER_REPLAY_ENABLED      = tostring(var.dead_letter_replay_schedule != "")
+    PUBSUB_DEAD_LETTER_SUBSCRIPTION = module.pubsub.dead_letter_subscription_name
+  })
   secret_env              = local.alert_secret_env
   labels                  = local.common_labels
-  request_timeout_seconds = 300 # the inventory scan processes all snapshots in one request
+  request_timeout_seconds = 300                        # the inventory scan processes all snapshots in one request
+  max_instances           = var.analyzer_max_instances # Phase 11 (D83): was 3
   invoker_members = {
     push      = module.iam.members["push"]
     scheduler = module.iam.members["scheduler"]
@@ -259,6 +270,49 @@ resource "google_cloud_scheduler_job" "inventory_scan" {
   retry_config {
     retry_count = 1
   }
+
+  depends_on = [module.apis]
+}
+
+# Phase 11 (D83): replay valid dead-lettered events (at most 3 times each), and alert the
+# operator whenever anything is dead-lettered (Cloud Monitoring, independent of the analyzer).
+resource "google_cloud_scheduler_job" "dead_letter_replay" {
+  count = local.analyzer_image == null || var.dead_letter_replay_schedule == "" ? 0 : 1
+
+  project          = var.project_id
+  region           = var.region
+  name             = "secmon-dead-letter-replay"
+  description      = "Replays valid dead-lettered events into security-events (D83)."
+  schedule         = var.dead_letter_replay_schedule
+  time_zone        = "Etc/UTC"
+  attempt_deadline = "320s"
+
+  http_target {
+    uri         = "${module.analyzer_service[0].uri}/dead-letters/replay"
+    http_method = "POST"
+    oidc_token {
+      service_account_email = module.iam.emails["scheduler"]
+      audience              = module.analyzer_service[0].uri
+    }
+  }
+
+  retry_config {
+    retry_count = 0 # the next scheduled run retries
+  }
+
+  depends_on = [module.apis]
+}
+
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  project_id          = var.project_id
+  notification_emails = [for e in split(",", var.alerting.email_to) : trimspace(e) if trimspace(e) != ""]
+  dead_letter_source_subscriptions = compact([
+    module.pubsub.push_subscription_name,
+    module.remediation_pubsub.push_subscription_name,
+  ])
+  labels = local.common_labels
 
   depends_on = [module.apis]
 }

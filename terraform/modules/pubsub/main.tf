@@ -112,3 +112,13 @@ resource "google_pubsub_topic_iam_member" "publishers" {
   role    = "roles/pubsub.publisher"
   member  = each.value
 }
+
+# Phase 11 (D83): the scheduled dead-letter replay pulls from the inspection subscription.
+resource "google_pubsub_subscription_iam_member" "dead_letter_inspect_subscribers" {
+  for_each = var.dead_letter_subscriber_members
+
+  project      = var.project_id
+  subscription = google_pubsub_subscription.dead_letter_inspect.name
+  role         = "roles/pubsub.subscriber"
+  member       = each.value
+}

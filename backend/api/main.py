@@ -42,16 +42,33 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
     allow_methods=["GET", "POST"],
+    allow_credentials=False,  # identity comes from the forwarded IAP JWT, never a cookie
     allow_headers=["Authorization", "Content-Type", "X-Goog-Iap-Jwt-Assertion"],
+)
+
+
+# JSON responses never need to load or run anything. The Swagger UI page (/api/docs) loads
+# its script and style from cdn.jsdelivr.net (FastAPI default), so it gets its own policy.
+API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+DOCS_CSP = (
+    "default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; "
+    "style-src https://cdn.jsdelivr.net; img-src https://fastapi.tiangolo.com data:; "
+    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 )
 
 
 @app.middleware("http")
 async def security_headers(request, call_next):
     response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Cache-Control", "no-store")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("Cache-Control", "no-store")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Strict-Transport-Security", "max-age=31536000")
+    h.setdefault(
+        "Content-Security-Policy", DOCS_CSP if request.url.path == "/api/docs" else API_CSP
+    )
     return response
 
 
