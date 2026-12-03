@@ -16,10 +16,10 @@ export default async function RulesPage() {
     <>
       <PageHeader
         title="Rules"
-        description="Detection rules and the controls they are mapped to. Mappings use Google's published SCC detector mapping (CIS GCP Foundation 3.0) and NIST CSF 2.0; they are not compliance claims."
+        description="Detection rules with their static severity, open findings and remediation guidance."
       />
       <Card>
-        <Table head={["Rule", "Static severity", "Open findings", "Framework mappings", "Remediation guidance"]}>
+        <Table head={["Rule", "Static severity", "Open findings", "Remediation guidance"]}>
           {rules.map((r) => (
             <tr key={r.rule_id}>
               <Td>
@@ -33,14 +33,7 @@ export default async function RulesPage() {
                   <Link href={`/findings?view=open`} className="font-semibold text-red-700 hover:underline">{r.open_findings}</Link>
                 ) : <span className="text-slate-400">0</span>}
               </Td>
-              <Td className="text-xs">
-                {r.framework_mappings.map((m, i) => (
-                  <div key={i}>
-                    <span className="text-slate-500">{m.framework} {m.framework_version}:</span> <strong>{m.control_id}</strong> {m.control_title}
-                  </div>
-                ))}
-              </Td>
-              <Td className="max-w-xs text-xs text-slate-600">{r.remediation_guidance}</Td>
+              <Td className="text-xs text-slate-600">{r.remediation_guidance}</Td>
             </tr>
           ))}
         </Table>

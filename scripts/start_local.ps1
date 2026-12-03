@@ -11,14 +11,21 @@
   refused on Cloud Run. Then open http://localhost:3000 in a browser. Close the two
   windows to stop.
 
+  -RemediationExecute : tell the local API that execution is switched ON in the lab
+               (REMEDIATION_ENABLED=true, DRY_RUN=false), so the dashboard offers
+               "Approve and execute". Use it only while the lab's feature flags are on: the
+               deployed remediation service decides on its own whether to execute.
+
 .EXAMPLE
   .\scripts\start_local.ps1                       # real lab data
   .\scripts\start_local.ps1 -Data demo            # offline demo
+  .\scripts\start_local.ps1 -RemediationExecute   # lab data, execution switched on in the lab
 #>
 param(
     [ValidateSet("lab", "demo")] [string] $Data = "lab",
     [string] $ProjectId = "mcs-capstone-511004",
-    [string] $LocalUser = "akramul.net@gmail.com"
+    [string] $LocalUser = "akramul.net@gmail.com",
+    [switch] $RemediationExecute
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +37,9 @@ $node = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Directory -Filter "node-v*-w
 
 $apiEnv = "`$env:AUTH_MODE='local'; `$env:LOCAL_USER_EMAIL='$LocalUser'; " + $(if ($Data -eq "lab") {
     "`$env:API_DATA_SOURCE='gcp'; `$env:GCP_PROJECT_ID='$ProjectId'; `$env:GCP_REGION='us-central1'; "
-} else { "`$env:API_DATA_SOURCE='demo'; " })
+} else { "`$env:API_DATA_SOURCE='demo'; " }) + $(if ($RemediationExecute) {
+    "`$env:REMEDIATION_ENABLED='true'; `$env:DRY_RUN='false'; "
+} else { "" })
 $apiCmd = "$apiEnv Set-Location '$backend'; .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000"
 
 $nodePath = if ($node) { "`$env:Path='$($node.FullName);' + `$env:Path; " } else { "" }
