@@ -393,3 +393,42 @@ Close the results with the cost: "USD 0.92 before credits for 53 days of operati
 | No e-mail | Show the alert record in the finding instead. Check the spam folder. |
 | Status `BLOCKED` although you expected `VERIFIED` | Execution is still off. Use the Variant B narration. |
 | No network / GCP problem | `.\scripts\start_local.ps1 -Data demo` (offline synthetic data, clearly labelled) for Scenes 3–4 and 7; show the measured figures for the rest. |
+
+---
+
+## Short version: 2-minute video
+
+One live mistake, made in the Google Cloud console, then shown on the dashboard, in the mailbox
+and fixed. About 250 words of narration. Execution must be switched on (Variant A).
+
+### Before recording
+
+1. In the console, go to **Cloud Storage → Buckets → Create** and make an empty bucket:
+   - **Name:** must start with `secmon-remtest-`, e.g. `secmon-remtest-video-202612021500`. Use
+     a new name for every take: repeat alerts for the same finding are held back for 6 hours.
+     A bucket with any other name is detected and alerted, but never offered a fix.
+   - **Region:** `us-central1`; **Access control:** Uniform.
+   - **Public access prevention:** unticked.
+   - **Label:** `secmon-remediation` = `allowed`.
+2. Open three browser tabs: the bucket's **Permissions** page, http://localhost:3000/findings
+   and the alert mailbox.
+3. On the Findings page, hide synthetic data.
+
+Creating the bucket produces no finding or e-mail: a private bucket is not a risk. The alert
+starts only when the bucket is made public in the script below.
+
+### Script
+
+| Time | Show and do | Say |
+|---|---|---|
+| 0:00–0:15 | Dashboard home page | "In Google Cloud, one wrong permission can expose private data to the whole internet. Our system detects these mistakes within seconds, scores the risk, and alerts the security team." |
+| 0:15–0:45 | **Console → bucket → Permissions → Grant access:** `allUsers`, role **Storage Object Viewer**, **Save**, confirm | "This is the Google Cloud console. I'll play an administrator who makes a mistake. This is an empty test bucket. I grant access to 'allUsers', which means anyone on the internet, and save. Google records this change in its audit log, and our system picks it up automatically." |
+| 0:45–1:15 | **Findings:** refresh, open the new STORAGE-001 finding; point at the score and **Why this score?** | "Here is our dashboard, and the new finding has already appeared. In our tests, detection typically took about five seconds. The severity is High, and the system explains the score: who received access, how exposed the resource is, and how sensitive it is." |
+| 1:15–1:30 | **Mailbox:** open the **[SecMon HIGH]** e-mail | "At the same time, the security team receives this e-mail, with the risk score, the bucket, the reasons and a link to the finding." |
+| 1:30–1:50 | **Finding → Remediation:** **Approve and execute**, wait for **VERIFIED**; refresh the console's Permissions page | "The system has also prepared a fix, but it changes nothing without an administrator's approval. I approve it. The status is now Verified, and in the console, the public access is gone." |
+| 1:50–2:00 | Finding with status **RESOLVED** | "One mistake: detected, explained, alerted and fixed. That is how our system helps protect Google Cloud. Thank you." |
+
+**Tips:** pause the recording while waiting (the first change after an idle period can take
+about 20 seconds); if the e-mail is missing, check the spam folder or show the alert record on
+the finding page; rehearse once with a different bucket name. After recording, follow
+"After recording" above.

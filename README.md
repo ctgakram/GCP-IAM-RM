@@ -233,7 +233,8 @@ credentials: `.env`, `*.tfvars`, Terraform state and plans are git-ignored.
 | [research-methodology.md](docs/research-methodology.md) | RQs, hypotheses, variables, datasets, metrics, reproduction |
 | [limitations.md](docs/limitations.md) | what the project does not show |
 | [demo.md](docs/demo.md) | end-to-end demonstration runbook (viva) |
-| [video-demo-script.md](docs/video-demo-script.md) | scene-by-scene script for a recorded video of the application |
+| [video-demo-script.md](docs/video-demo-script.md) | scene-by-scene script for a recorded video of the application, plus a 2-minute version |
+| [presentation-study-guide.md](docs/presentation-study-guide.md) | slide-by-slide guide to the exam board presentation, with likely questions |
 | [deployment.md](docs/deployment.md) | setup, deployment per phase, operations, destroy |
 | [iam.md](docs/iam.md) | every service identity and role, with reasons |
 | [api.md](docs/api.md) | REST API, auth, headers, rate limits |
